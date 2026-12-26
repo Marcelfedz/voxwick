@@ -16,7 +16,7 @@
     "node": ">=23.6"
   },
   "dependencies": {
-    "@fontsource/pixelify-sans": "^6.0.0",
+    "@fontsource/jersey-15": "^6.0.0",
     "three": "^0.185.1"
   },
   "devDependencies": {
