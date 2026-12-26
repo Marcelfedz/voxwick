@@ -12,8 +12,13 @@
     "test": "node --test tests/*.test.ts",
     "play": "node tools/play.mjs"
   },
-  "engines": { "node": ">=23.6" },
-  "dependencies": { "three": "^0.185.1" },
+  "engines": {
+    "node": ">=23.6"
+  },
+  "dependencies": {
+    "@fontsource/pixelify-sans": "^6.0.0",
+    "three": "^0.185.1"
+  },
   "devDependencies": {
     "@types/node": "^22.20.8",
     "@types/three": "^0.185.4",

@@ -1,0 +1,15 @@
+/** What Wick can hold. The wand spends mana, which comes back alone; the guns spend a magazine. */
+export type Hand = 'ember' | 'pip' | 'rattle' | 'longlight';
+export interface Gun { name: string; about: string; dmg: number; /** Seconds between shots. */ every: number; auto: boolean; mag: number; reload: number; /** Widest and narrowest cone, in radians. */ spread: [number, number]; speed: number; kick: number; zoom: number; head: number; colour: number }
+export const ORDER: Hand[] = ['ember', 'pip', 'rattle', 'longlight'];
+export const GUNS: Record<Hand, Gun> = {
+  ember: { name: 'Ember', about: 'Wand. Hold right click for a fireball that breaks blocks', dmg: 24, every: 0.3, auto: true, mag: 0, reload: 0, spread: [0.006, 0.002], speed: 46, kick: 0.7, zoom: 1, head: 1.5, colour: 0xff8a2a },
+  pip: { name: 'Pip', about: 'Blaster pistol. Honest and quick', dmg: 21, every: 0.17, auto: false, mag: 14, reload: 1.05, spread: [0.014, 0.003], speed: 105, kick: 1, zoom: 1.3, head: 2, colour: 0x5fe3ff },
+  rattle: { name: 'Rattle', about: 'Repeater. Loud, fast, a little rude', dmg: 11, every: 0.075, auto: true, mag: 42, reload: 1.6, spread: [0.05, 0.016], speed: 105, kick: 0.45, zoom: 1.35, head: 1.6, colour: 0x8dff6a },
+  longlight: { name: 'Longlight', about: 'Long rifle. One straight answer', dmg: 95, every: 1.05, auto: false, mag: 5, reload: 2, spread: [0.05, 0], speed: 0, kick: 3.4, zoom: 4, head: 2, colour: 0xff6ad5 },
+};
+export const BOLT_COST = 5, FIREBALL_COST = 32, CHARGE = 0.75, MANA = 100;
+export interface Arms { hand: Hand; owned: Hand[]; ammo: Record<Hand, number>; mana: number; manaAt: number; next: number; reload: number; draw: number; charge: number; aim: number; heat: number; held: boolean }
+export const newArms = (): Arms => ({ hand: 'ember', owned: ['ember', 'pip'], ammo: { ember: 0, pip: 14, rattle: 42, longlight: 5 }, mana: MANA, manaAt: 0, next: 0, reload: 0, draw: 0, charge: 0, aim: 0, heat: 0, held: false });
+export const magazine = (h: Hand, more: number) => Math.round(GUNS[h].mag * more);
+export const spread = (a: Arms, moving: number) => { const [wide, tight] = GUNS[a.hand].spread; return tight + (wide - tight) * (1 - a.aim) * (0.35 + 0.35 * Math.min(1, moving / 8) + 0.3 * a.heat) + tight * a.heat; };
