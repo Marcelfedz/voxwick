@@ -7,6 +7,7 @@
  *   --foes                       each foe standing, warning and attacking, and the golem's three attacks
  *   --screens                    title, start, pause, falling and the end, with real clicks and keys
  *   --story[=zone]               the bot plays, with a still every few seconds
+ *   --survival                   the bot in the endless mode, and the three gifts
  *   --cost                       milliseconds per frame, waiting for the graphics card
  *   --size=1600x900 --nobuild --headed
  */
@@ -49,6 +50,10 @@ if (args.screens) {
   await page.evaluate(() => document.exitPointerLock()); await page.waitForTimeout(400); await shot('u_3pause'); ok('letting the mouse go pauses', await screen() === 'pause'); await page.waitForTimeout(1300); await page.click('[data-go=resume]'); await page.waitForTimeout(300); ok('and it resumes', await screen() === 'play');
   await page.evaluate(() => window.__vox.game().hurt(500, 48, 150)); await page.waitForFunction(() => window.__vox.menu.screen === 'down', null, { timeout: 20000 }); await shot('u_4down'); await page.waitForTimeout(1300); await page.click('[data-go=again]'); await page.waitForTimeout(400); ok('getting up gives the health back', await page.evaluate(() => window.__vox.game().player.hp) === 100);
   await page.evaluate(() => { const g = window.__vox.game(); g.story.zone = 3; g.story.bossDone = true; g.story.light(g); }); await page.waitForFunction(() => window.__vox.menu.screen === 'end', null, { timeout: 40000 }); await shot('u_5end'); ok('the end card appears', true);
+}
+if (args.survival) {
+  await page.evaluate(() => { const v = window.__vox; v.manual(true); v.start('survival'); }); for (let k = 0; k < 7; k++) { await page.evaluate(() => window.__vox.bot(230)); await shot(`v_${k}`); }
+  await page.evaluate(() => { window.__vox.game().gain(400); window.__vox.run(2); }); await shot('v_offer'); const was = await page.evaluate(() => window.__vox.game().taken.size); await run(1, { swap: 2 }); ok('2 takes the second gift', await page.evaluate(() => [...window.__vox.game().taken.values()].reduce((a, b) => a + b, 0)) > was);
 }
 if (args.story) {
   const z = args.story === true ? 0 : +args.story; await page.evaluate((z) => { const v = window.__vox; v.manual(true); v.start(); const g = v.game(); g.rand(); if (z) { const s = g.story; for (let n = 0; n < z; n++) s.light(g); s.entered = z - 1; for (let k = 0; k < 400; k++) { s.step(g, 0.03, false); g.events = []; } s.lines = []; const at = [0, [48.5, 14, 156], [48.5, 14, 99], [48.5, 18, 57]][z]; v.place(...at); v.colour(); } }, z);

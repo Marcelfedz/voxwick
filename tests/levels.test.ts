@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Bot } from '../src/sim/bot.ts';
+import { Game } from '../src/sim/game.ts';
+import { need, PERKS } from '../src/sim/perks.ts';
+import { idle } from '../src/sim/player.ts';
+import { Survival } from '../src/sim/survival.ts';
+const steps = (g: Game, n: number, swap = 0) => { for (let k = 0; k < n; k++) g.step({ ...idle(), swap: k ? 0 : swap }); };
+test('a level stops the world until one of three is taken', () => { const g = new Game('survival'); g.gain(need(0)); steps(g, 1); assert.equal(g.offer?.length, 3); const t = g.time; steps(g, 30); assert.equal(g.time, t); steps(g, 1, 2); assert.equal(g.offer, null); assert.equal(g.taken.size, 1); steps(g, 5); assert.ok(g.time > t); });
+test('every perk changes something, and none goes past its limit', () => { for (const q of PERKS) { const g = new Game('survival'), look = () => JSON.stringify([g.mods, g.player.max, g.player.speed, g.player.extra]), a = look(); q.take(g); assert.notEqual(look(), a, q.id); } const g = new Game('survival'); g.gain(60000); for (let k = 0; k < 200; k++) steps(g, 1, 1); for (const q of PERKS) assert.equal(g.taken.get(q.id), q.most); assert.equal(g.offer, null); });
+test('waves grow, and new faces arrive in order', () => { let s = 5; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; const size = (n: number) => { let k = 0; for (let i = 0; i < 40; i++) k += Survival.band(n, r).length; return k / 40; }; assert.ok(size(6) > size(1) * 1.5); for (let i = 0; i < 30; i++) assert.ok(Survival.band(2, r).every((k) => k === 'nib' || k === 'husk')); });
+test('survival: a good player gets past wave 4', () => { const g = new Game('survival'), b = new Bot(true); for (let k = 0; k < 60 * 400 && !g.down && g.survival!.wave < 6; k++) { g.step(b.act(g)); g.events = []; } assert.ok(g.survival!.wave >= 5, String(g.survival!.wave)); });
+test('the market mends itself after a wave', () => { const g = new Game('survival'), whole = g.voxels.data.slice(), off = () => { let n = 0; for (let i = 0; i < whole.length; i++) if (whole[i] !== g.voxels.data[i]) n++; return n; }; g.player.hp = g.player.max = 1e6; while (!g.survival!.wave) steps(g, 1); g.voxels.blast(36, 17, 128, 4); assert.ok(off() > 40); while (!g.events.some((e) => e.t === 'cleared')) { for (const f of g.foes) g.wound(f, 1e5, false, 0, 0, 0); steps(g, 1, g.offer ? 1 : 0); } for (let k = 0; k < 200; k++) steps(g, 1, g.offer ? 1 : 0); assert.equal(off(), 0); });

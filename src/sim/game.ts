@@ -3,16 +3,18 @@ import { BOLT_COST, CHARGE, FIREBALL_COST, GUNS, magazine, MANA, newArms, ORDER,
 import { AIR, LEAF, BLOSSOM, SPARK } from './blocks.ts';
 import { makeFoe, SORTS, strike, think, type Foe, type Kind } from './foe.ts';
 import { Nav } from './nav.ts';
+import { need, PERKS, type Perk } from './perks.ts';
 import { newPlayer, walk, type Input, type Moved } from './player.ts';
 import { Story, type Line } from './story.ts';
 import { buildSunbreak } from './sunbreak.ts';
+import { Survival } from './survival.ts';
 import type { Broken } from './voxels.ts';
 export const DT = 1 / 60, WALL_REST = 9, WALL_LIFE = 8, NOVA_FULL = 900;
 export interface Bolt { id: number; mine: boolean; look: 'ember' | 'fireball' | 'laser' | 'rock' | 'orb'; colour: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; dmg: number; head: number; splash: number; breaks: number; life: number; born: number; gravity: number; size: number }
 export type Event = Moved | { t: 'fire'; hand: Hand } | { t: 'fireball' } | { t: 'dry' } | { t: 'reload' } | { t: 'loaded' } | { t: 'swap'; hand: Hand } | { t: 'beam'; x: number; y: number; z: number; tx: number; ty: number; tz: number }
   | { t: 'spark'; x: number; y: number; z: number; colour: number; kind: number } | { t: 'boom'; x: number; y: number; z: number; r: number; colour: number } | { t: 'broke'; blocks: Broken[]; x: number; y: number; z: number }
   | { t: 'hit'; foe: Foe; dmg: number; head: boolean; x: number; y: number; z: number } | { t: 'kill'; foe: Foe; head: boolean } | { t: 'hurt'; dmg: number; x: number; z: number } | { t: 'down' } | { t: 'wall'; x: number; y: number; z: number } | { t: 'wallgone' } | { t: 'nova' } | { t: 'novaready' } | { t: 'warn'; foe: Foe } | { t: 'shoot'; foe: Foe } | { t: 'bite'; foe: Foe } | { t: 'quake'; x: number; y: number; z: number; r: number } | { t: 'spawn'; foe: Foe }
-  | { t: 'line'; line: Line } | { t: 'hush' } | { t: 'plank'; x: number; y: number; z: number } | { t: 'prism'; n: number } | { t: 'enter'; name: string } | { t: 'kindle' } | { t: 'lit'; n: number; x: number; y: number; z: number } | { t: 'won' } | { t: 'learn'; hand: Hand } | { t: 'heart'; taken: boolean };
+  | { t: 'line'; line: Line } | { t: 'hush' } | { t: 'plank'; x: number; y: number; z: number } | { t: 'prism'; n: number } | { t: 'enter'; name: string } | { t: 'kindle' } | { t: 'lit'; n: number; x: number; y: number; z: number } | { t: 'won' } | { t: 'learn'; hand: Hand } | { t: 'heart'; taken: boolean } | { t: 'level'; n: number } | { t: 'took'; perk: Perk } | { t: 'wave'; n: number } | { t: 'cleared'; n: number };
 /** A heart left by a foe; it flies to Wick from close by. */
 export interface Heart { x: number; y: number; z: number; vy: number; until: number }
 export interface Mods { fire: number; gun: number; mag: number; reload: number; mana: number; leech: number; pop: number; burn: number; guard: number }
@@ -21,20 +23,26 @@ export class Game {
   time = 0; voxels = buildSunbreak(); player = newPlayer(); arms = newArms(); foes: Foe[] = []; bolts: Bolt[] = []; events: Event[] = []; down = false; ids = 1; nova = 0; wallWait = 0; walls: { x: number; y: number; z: number; until: number }[] = [];
   mods: Mods = { fire: 1, gun: 1, mag: 1, reload: 1, mana: 1, leech: 0, pop: 0, burn: 0, guard: 0 };
   nav = new Nav(); /** Rings running along the ground; jump them. */ quakes: { x: number; y: number; z: number; r: number; most: number; dmg: number; hit: boolean }[] = []; /** How quick and how hard the Hush is. */ fierce = 1; harsh = 1; tough = 1; private navAt = 0;
-  story: Story | null = null; hearts: Heart[] = []; kills = 0; xp = 0;
-  constructor(story = false) { if (story) this.story = new Story(); }
+  story: Story | null = null; hearts: Heart[] = []; kills = 0; xp = 0; level = 0; /** Three things to learn; the world waits for the answer. */ offer: Perk[] | null = null; private owed = 0; taken = new Map<string, number>(); survival: Survival | null = null;
+  constructor(mode?: 'story' | 'survival') { if (mode === 'story') this.story = new Story(); if (mode === 'survival') { this.survival = new Survival(); this.survival.begin(this); Object.assign(this.player, { x: 48.5, y: 14, z: 126.5 }); this.player.safe = { x: 48.5, y: 14, z: 126.5 }; } }
   learn(h: Hand) { if (this.arms.owned.includes(h)) return; this.arms.owned = ORDER.filter((o) => o === h || this.arms.owned.includes(o)); this.say({ t: 'learn', hand: h }); }
-  gain(n: number) { this.xp += n; }
+  gain(n: number) { this.xp += n; while (this.xp >= need(this.level)) { this.xp -= need(this.level); this.level++; this.owed++; } }
+  private ask() { if (this.offer || !this.owed) return; const open = PERKS.filter((q) => (this.taken.get(q.id) ?? 0) < q.most); if (!open.length) { this.owed = 0; return; } this.offer = []; while (this.offer.length < 3 && open.length) this.offer.push(open.splice(Math.floor(this.rand() * open.length), 1)[0]); this.say({ t: 'level', n: this.level }); }
+  choose(n: number) { const q = this.offer?.[n]; if (!q) return; this.offer = null; this.owed--; this.taken.set(q.id, (this.taken.get(q.id) ?? 0) + 1); q.take(this); this.say({ t: 'took', perk: q }); }
   private seed = 7; rand() { this.seed = (this.seed * 1664525 + 1013904223) >>> 0; return this.seed / 4294967296; }
   say(e: Event) { this.events.push(e); }
   look() { const p = this.player, c = Math.cos(p.pitch); return { x: -Math.sin(p.yaw) * c, y: Math.sin(p.pitch), z: -Math.cos(p.yaw) * c }; }
   spawn(kind: Kind, x: number, y: number, z: number) { const f = makeFoe(this.ids++, kind, x, y, z, this.time, kind === 'dummy' ? 1 : this.tough); this.foes.push(f); this.say({ t: 'spawn', foe: f }); return f; }
   /** At most three aim at once, so a crowd is a problem and not a wall of fire. */
   mayAttack(f: Foe) { let n = 0; for (const o of this.foes) if (o !== f && o.kind !== 'nib' && (o.mood === 'warn' || o.mood === 'act')) n++; return n < 3; }
+  /** Open sky above, level ground below, not on top of Wick. */
+  openSpot(cx: number, cz: number, y0: number, r0: number, r1: number, wide: number, clear: number) { for (let t = 0; t < 40; t++) { const a = this.rand() * 6.283, d = r0 + this.rand() * (r1 - r0), x = Math.floor(cx + Math.cos(a) * d) + 0.5, z = Math.floor(cz + Math.sin(a) * d) + 0.5, y = this.voxels.floor(x, 47, z); if (y >= y0 - 1 && y <= y0 + 2 && Math.hypot(x - this.player.x, z - this.player.z) > clear && this.voxels.free(x, y, z, wide, 2.7)) return { x, y, z }; } return null; }
+  /** Someone shut in a house or cut off by a crater rises again nearby, so nobody has to go looking for the last one. */
+  astray(f: Foe) { const p = this.player, q = this.openSpot(p.x, p.z, Math.floor(p.y), 9, 17, f.kind === 'brute' ? 1 : 0.5, 8); if (!q) return false; Object.assign(f, q, { vx: 0, vy: 0, vz: 0, mood: 'rise', left: 0.9, born: this.time }); if (f.kind === 'seer') f.y += 4; this.say({ t: 'spawn', foe: f }); return true; }
   quake(x: number, y: number, z: number, most: number, dmg: number) { this.quakes.push({ x, y, z, r: 0.5, most, dmg: dmg * this.harsh, hit: false }); this.say({ t: 'quake', x, y, z, r: most }); }
 
   step(i: Input) {
-    if (this.down) return; this.time += DT; const p = this.player;
+    if (this.down) return; if (this.offer) { if (i.swap >= 1 && i.swap <= 3) this.choose(i.swap - 1); return; } this.time += DT; const p = this.player;
     walk(p, i, this.voxels, DT, (m) => { this.say(m); if (m.t === 'burn') this.hurt(12, p.x, p.z); if (m.t === 'fell') this.hurt(20, p.x, p.z); });
     if (this.time - p.hurtAt > 4 && p.hp < p.max * 0.6) p.hp = Math.min(p.max * 0.6, p.hp + 13 * DT); // a rest gives back a little more than half
     this.hold(i); this.powers(i); this.fly();
@@ -42,7 +50,7 @@ export class Game {
     for (const f of [...this.foes]) if (f.hp > 0) think(f, this, DT);
     for (const q of this.quakes) { q.r += 11 * DT; const d = Math.hypot(p.x - q.x, p.z - q.z); if (!q.hit && Math.abs(d - q.r) < 0.5 && p.y - q.y < 0.7 && p.y - q.y > -1.5) { q.hit = true; this.hurt(q.dmg, q.x, q.z); p.vy = 6; p.ground = false; } } this.quakes = this.quakes.filter((q) => q.r < q.most);
     for (const f of this.foes) if (f.burn > 0) { const q = Math.min(f.burn, 14 * DT); f.burn -= q; this.wound(f, q, false, f.x, f.y + f.h / 2, f.z, true); }
-    this.foes = this.foes.filter((f) => f.hp > 0); this.story?.step(this, DT, i.use);
+    this.foes = this.foes.filter((f) => f.hp > 0); this.story?.step(this, DT, i.use); this.survival?.step(this, DT); this.ask();
     for (const h of this.hearts) { const d = Math.hypot(p.x - h.x, p.y + 0.8 - h.y, p.z - h.z); if (d < 1) { h.until = 0; p.hp = Math.min(p.max, p.hp + 22); this.say({ t: 'heart', taken: true }); } else if (d < 5 && p.hp < p.max) { const k = 11 * DT / d; h.x += (p.x - h.x) * k; h.y += (p.y + 0.8 - h.y) * k; h.z += (p.z - h.z) * k; } else { h.vy -= 14 * DT; const fl = this.voxels.floor(h.x, h.y, h.z) + 0.45; h.y += h.vy * DT; if (fl > 0 && h.y < fl) { h.y = fl; h.vy = 0; } } } this.hearts = this.hearts.filter((h) => h.until > this.time);
   }
 
@@ -106,7 +114,7 @@ export class Game {
   wound(f: Foe, dmg: number, head: boolean, x: number, y: number, z: number, quiet = false) {
     if (f.hp <= 0) return; if (f.kind === 'mortar') { if (f.mood === 'rise') return; if (!head) dmg *= 0.55; } f.hp -= dmg; if (!quiet) { f.hurtAt = this.time; this.say({ t: 'hit', foe: f, dmg, head, x, y, z }); if (this.mods.burn && this.arms.hand === 'ember') f.burn = this.mods.burn; }
     const was = this.nova; this.nova = Math.min(NOVA_FULL, this.nova + Math.min(dmg, dmg + f.hp)); if (was < NOVA_FULL && this.nova >= NOVA_FULL) this.say({ t: 'novaready' });
-    if (f.hp > 0) return; f.hp = 0; this.say({ t: 'kill', foe: f, head }); this.kills++; this.gain(SORTS[f.kind].xp); if (this.rand() < (f.kind === 'brute' ? 1 : f.kind === 'nib' ? 0.16 : 0.32)) { this.hearts.push({ x: f.x, y: f.y + 0.6, z: f.z, vy: 5, until: this.time + 14 }); this.say({ t: 'heart', taken: false }); } this.player.hp = Math.min(this.player.max, this.player.hp + this.mods.leech);
+    if (f.hp > 0) return; f.hp = 0; this.say({ t: 'kill', foe: f, head }); this.kills++; this.gain(SORTS[f.kind].xp); this.survival?.scored(this, SORTS[f.kind].xp); if (this.rand() < (f.kind === 'brute' ? 1 : f.kind === 'nib' ? 0.16 : 0.32)) { this.hearts.push({ x: f.x, y: f.y + 0.6, z: f.z, vy: 5, until: this.time + 14 }); this.say({ t: 'heart', taken: false }); } this.player.hp = Math.min(this.player.max, this.player.hp + this.mods.leech);
     if (this.mods.pop && head) this.boom(f.x, f.y + f.h * 0.7, f.z, this.mods.pop, 4, 0, 0xffc23d, true, f);
   }
   hurt(dmg: number, x: number, z: number) { const p = this.player; if (this.down || p.dash > 0) return; dmg *= 1 - this.mods.guard; p.hp -= dmg; p.hurtAt = this.time; this.say({ t: 'hurt', dmg, x, z }); if (p.hp <= 0) { p.hp = 0; this.down = true; this.say({ t: 'down' }); } }
