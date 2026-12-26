@@ -89,7 +89,7 @@ export function buildSunbreak() {
   // ---- the court: a ring of broken columns round an open floor
   island(v, court, SAND, STONE);
   for (let x = 24; x < 74; x++) for (let z = 6; z < 47; z++) { const r = Math.hypot(x - 48, z - 26); if (v.get(x, 17, z) === SAND && (Math.floor(r) % 6 === 0)) v.set(x, 17, z, PATH); }
-  for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2 + 0.31, x = Math.round(48 + Math.cos(a) * 17), z = Math.round(26 + Math.sin(a) * 14), t = 3 + Math.floor(hash(x, z) * 5); v.box(x, 18, z, x + 1, 17 + t, z + 1, SAND); if (t > 5) v.box(x - 1, 18 + t, z - 1, x + 2, 18 + t, z + 2, SAND); }
+  for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2, x = Math.round(48 + Math.cos(a) * 17), z = Math.round(26 + Math.sin(a) * 14), t = 3 + Math.floor(hash(x, z) * 5); v.box(x, 18, z, x + 1, 17 + t, z + 1, SAND); if (t > 5) v.box(x - 1, 18 + t, z - 1, x + 2, 18 + t, z + 2, SAND); }
   v.box(45, 23, 37, 51, 23, 39, SAND); v.box(45, 18, 38, 45, 22, 38, SAND); v.box(51, 18, 38, 51, 22, 38, SAND); v.box(42, 18, 38, 43, 19, 39, SAND); v.box(44, 18, 37, 44, 21, 39, SAND); shrine(v, court);
   for (const p of PADS) { v.box(p.x - 1, p.y - 1, p.z - 1, p.x + 1, p.y - 1, p.z + 1, PAD); v.box(p.x - 1, p.y, p.z - 1, p.x + 1, p.y + 9, p.z + 1, AIR); }
   for (let z = 0; z < SZ; z += 16) for (let x = 0; x < SX; x += 16) v.dirty.add((z / 16) * (SX / 16) + x / 16);

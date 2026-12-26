@@ -21,7 +21,7 @@ export function sculpt(list: Box[], cell = 0.05) {
 export type Skin = THREE.MeshLambertMaterial & { flash: { value: number }; lamp: { value: number } };
 export function skin(): Skin {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true }) as Skin; m.flash = { value: 0 }; m.lamp = { value: 1 };
-  m.onBeforeCompile = (p) => { p.uniforms.uFlash = m.flash; p.uniforms.uLamp = m.lamp; p.vertexShader = p.vertexShader.replace('#include <common>', '#include <common>\nattribute float glow; varying float vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow;'); p.fragmentShader = p.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uFlash, uLamp; varying float vGlow;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * vGlow * uLamp * 2.2 + vec3(uFlash);'); };
+  m.onBeforeCompile = (p) => { p.uniforms.uFlash = m.flash; p.uniforms.uLamp = m.lamp; p.vertexShader = p.vertexShader.replace('#include <common>', '#include <common>\nattribute float glow; varying float vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow;'); p.fragmentShader = p.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uFlash, uLamp; varying float vGlow;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * vGlow * uLamp * 1.5 + vec3(uFlash);'); };
   m.customProgramCacheKey = () => 'skin'; return m;
 }
 export const part = (list: Box[], mat: THREE.Material, cell?: number) => { const m = new THREE.Mesh(sculpt(list, cell), mat); m.castShadow = true; m.receiveShadow = true; return m; };
