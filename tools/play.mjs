@@ -8,6 +8,7 @@
  *   --screens                    title, start, pause, falling and the end, with real clicks and keys
  *   --story[=zone]               the bot plays, with a still every few seconds
  *   --survival                   the bot in the endless mode, and the three gifts
+ *   --sound                      loudness of the music, of shots and of a fight
  *   --cost                       milliseconds per frame, waiting for the graphics card
  *   --size=1600x900 --nobuild --headed
  */
@@ -28,7 +29,7 @@ if (args.cost) console.log(JSON.stringify(await page.evaluate(() => {
   const v = window.__vox, { picture, world, renderer } = v.parts, c = document.querySelector('#view').getContext('webgl2'), px = new Uint8Array(4), ext = c.getExtension('WEBGL_debug_renderer_info'), out = { card: c.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : c.RENDERER) };
   const time = () => { const t = []; for (let k = 0; k < 14; k++) { const a = performance.now(); v.run(1); c.readPixels(0, 0, 1, 1, c.RGBA, c.UNSIGNED_BYTE, px); t.push(performance.now() - a); } return +t.sort((a, b) => a - b)[7].toFixed(1); };
   for (const [name, p] of [['garden', [48.5, 14, 178]], ['market', [48.5, 14, 138]], ['foundry', [48.5, 18, 84]], ['court', [48.5, 18, 44]]]) { v.place(...p); out[name] = time(); }
-  const passes = picture.composer.passes; passes[1].enabled = false; out.noGlow = time(); passes[1].enabled = true; world.sun.castShadow = false; out.noShadow = time(); world.sun.castShadow = true; const draw = passes[0].enabled; passes[0].enabled = false; out.noWorld = time(); passes[0].enabled = draw;
+  picture.glow = false; out.noGlow = time(); picture.glow = true; world.sun.castShadow = false; out.noShadow = time(); world.sun.castShadow = true; world.scene.visible = false; out.noWorld = time(); world.scene.visible = true; out.again = time();
   const t = []; for (let k = 0; k < 9; k++) { const a = performance.now(); v.game().step({ mx: 0, mz: 0, yaw: 0, pitch: 0, swap: 0 }); t.push(performance.now() - a); } out.rules = +t.sort((a, b) => a - b)[4].toFixed(2); return { ...out, ...v.info() };
 }), null, 1));
 if (args.arms) {
@@ -50,6 +51,10 @@ if (args.screens) {
   await page.evaluate(() => document.exitPointerLock()); await page.waitForTimeout(400); await shot('u_3pause'); ok('letting the mouse go pauses', await screen() === 'pause'); await page.waitForTimeout(1300); await page.click('[data-go=resume]'); await page.waitForTimeout(300); ok('and it resumes', await screen() === 'play');
   await page.evaluate(() => window.__vox.game().hurt(500, 48, 150)); await page.waitForFunction(() => window.__vox.menu.screen === 'down', null, { timeout: 20000 }); await shot('u_4down'); await page.waitForTimeout(1300); await page.click('[data-go=again]'); await page.waitForTimeout(400); ok('getting up gives the health back', await page.evaluate(() => window.__vox.game().player.hp) === 100);
   await page.evaluate(() => { const g = window.__vox.game(); g.story.zone = 3; g.story.bossDone = true; g.story.light(g); }); await page.waitForFunction(() => window.__vox.menu.screen === 'end', null, { timeout: 40000 }); await shot('u_5end'); ok('the end card appears', true);
+}
+if (args.sound) {
+  const hear = (ms) => page.evaluate((ms) => new Promise((done) => { let peak = 0, sum = 0, n = 0; const t = performance.now(), f = () => { const l = window.__vox.level(); peak = Math.max(peak, l.peak); sum += l.rms ** 2; n++; if (performance.now() - t < ms) setTimeout(f, 20); else done({ peak: +peak.toFixed(3), rms: +Math.sqrt(sum / n).toFixed(4) }); }; f(); }), ms);
+  await page.click('[data-go=story]'); await page.waitForTimeout(8000); const calm = await hear(2500); await page.keyboard.press('Digit2'); await page.waitForTimeout(400); const fire = hear(2200); for (let i = 0; i < 7; i++) { await page.mouse.down(); await page.waitForTimeout(60); await page.mouse.up(); await page.waitForTimeout(200); } const shots = await fire; await page.evaluate(() => { const g = window.__vox.game(); g.hurt = () => {}; for (let i = 0; i < 5; i++) g.spawn('husk', 46 + i, 14, 168); g.nova = 999; }); const row = hear(6000); await page.waitForTimeout(1500); await page.keyboard.press('KeyQ'); const fight = await row; console.log(JSON.stringify({ calm, shots, fight })); ok('music is there', calm.rms > 0.002); ok('shots are heard over it', shots.peak > calm.peak * 1.3); ok('nothing clips', fight.peak < 0.99);
 }
 if (args.survival) {
   await page.evaluate(() => { const v = window.__vox; v.manual(true); v.start('survival'); }); for (let k = 0; k < 7; k++) { await page.evaluate(() => window.__vox.bot(230)); await shot(`v_${k}`); }

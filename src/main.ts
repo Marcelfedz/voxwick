@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import '@fontsource/jersey-15/latin-400.css';
 import './style.css';
+import { Sound } from './audio.ts';
 import { Foes } from './render/foes.ts';
 import { Fx } from './render/fx.ts';
 import { Props } from './render/props.ts';
@@ -16,7 +17,7 @@ import { Hud } from './ui.ts';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!, renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
-let game = new Game('story'), FOV = settings.fov; const camera = new THREE.PerspectiveCamera(FOV, 1, 0.08, 700), world = new World(game.voxels), hands = new Hands(), fx = new Fx(game.voxels), foes = new Foes(), props = new Props(), hud = new Hud(), picture = new Picture(renderer, world.scene, camera, hands.scene, hands.camera); world.scene.add(fx.group, foes.group, props.group); camera.rotation.order = 'YXZ';
+let game = new Game('story'), FOV = settings.fov; const camera = new THREE.PerspectiveCamera(FOV, 1, 0.08, 700), world = new World(game.voxels), hands = new Hands(), fx = new Fx(game.voxels), foes = new Foes(), props = new Props(), sound = new Sound(), hud = new Hud(), picture = new Picture(renderer, world.scene, camera, hands.scene, hands.camera); world.scene.add(fx.group, foes.group, props.group); camera.rotation.order = 'YXZ';
 const size = () => { camera.aspect = hands.camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); hands.camera.updateProjectionMatrix(); picture.size(); }; addEventListener('resize', size); size();
 
 // ---- keys and mouse; a press between two steps must not be lost
@@ -30,7 +31,8 @@ const read = (): Input => { const k = (c: string) => keys.has(c) || taps.has(c),
 const v3 = (o: { x: number; y: number; z: number }) => new THREE.Vector3(o.x, o.y, o.z), lock = async () => { try { await canvas.requestPointerLock(); } catch { /* the browser asks for a short wait after Escape; the next click gets it */ } };
 
 // ---- screens
-const menu = new Menu((what) => { if (what === 'story' || what === 'survival') start(what); if (what === 'resume') { menu.open('play'); hud.show(true); void lock(); } if (what === 'again') { game.story!.again(game); hud.says('', ''); menu.open('play'); hud.show(true); void lock(); } if (what === 'title') title(); if (what === 'settings') FOV = settings.fov; });
+const menu = new Menu((what) => { if (what === 'story' || what === 'survival') start(what); if (what === 'resume') { menu.open('play'); hud.show(true); void lock(); } if (what === 'again') { game.story!.again(game); hud.says('', ''); menu.open('play'); hud.show(true); void lock(); } if (what === 'title') title(); if (what === 'settings') { FOV = settings.fov; sound.volume(settings.volume); } });
+addEventListener('pointerdown', () => sound.wake(settings.volume)); document.addEventListener('visibilitychange', () => sound.quiet(document.hidden));
 function fresh(mode: 'story' | 'survival' = 'story') { game = new Game(mode); bot = null; world.use(game.voxels); world.refresh(999); fx.voxels = game.voxels; props.reset(); hud.says('', ''); keys.clear(); taps.clear(); }
 function start(mode: 'story' | 'survival' = 'story') { fresh(mode); menu.open('play'); hud.show(true); if (mode === 'story') hud.banner('World 1: Sunbreak', 'Light the four beacons', 4); else { props.all(); hud.banner('Last light', 'Hold the market as long as you can', 3); } void lock(); }
 function title() { document.exitPointerLock(); fresh(); props.all(); hud.show(false); menu.open('title', `<button class="quiet" data-go="survival">Survival</button>${best.wave ? `<p class="best">Best: wave ${best.wave}, ${best.score} points</p>` : ''}`); }
@@ -74,13 +76,13 @@ function show(e: Event) {
     case 'won': endAt = time; { const t = game.story!.seconds; if (!best.story || t < best.story) best.story = t; keep(); } break;
   }
 }
-function step(i: Input) { game.step(i); const now = game.events; game.events = []; for (const e of now) show(e); }
+function step(i: Input) { game.step(i); const now = game.events; game.events = []; for (const e of now) { show(e); sound.hear(e, game); } }
 function draw(dt: number, dyaw = 0, dpitch = 0, paint = true) {
   time += dt; const p = game.player, a = game.arms, off = menu.screen === 'title'; world.refresh(); punch *= Math.max(0, 1 - dt * 9); tilt += ((p.slide ? 0.05 : 0) - tilt) * Math.min(1, dt * 9); const s = settings.shake ? fx.shake * fx.shake * 0.09 : 0, fallen = game.down ? Math.min(1, (time - downAt) * 2.2) : 0, gun = GUNS[a.hand];
   if (off) { const t = time * 0.05 + 2.2; camera.position.set(48 + Math.sin(t) * 47, 33 + Math.sin(time * 0.11) * 4, 122 + Math.cos(t) * 40); camera.lookAt(48, 13, 116); }
   else { camera.position.set(p.x, p.y + p.eye - fallen * 1.1, p.z); camera.rotation.set(p.pitch + punch + Math.sin(time * 61) * s, p.yaw + Math.sin(time * 53) * s, tilt + fallen * 0.7 + Math.sin(time * 47) * s); }
   fov += ((off ? 55 : FOV / (1 + (gun.zoom - 1) * a.aim) + (p.dash > 0 ? 12 : p.slide ? 6 : 0)) - fov) * Math.min(1, dt * 16); if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); } camera.updateMatrixWorld(); hands.scene.visible = !off && !game.down;
-  props.update(game, camera, time, dt, off); world.update(camera, time, hue.sky.value); hands.update(dt, p, a, time, dyaw, dpitch); foes.update(game.foes, game.quakes, game.time, dt, p); fx.update(dt, game.bolts, game.time, camera.position); if (!off) hud.update(game, camera, dt); if (paint) picture.draw();
+  props.update(game, camera, time, dt, off); world.update(camera, time, hue.sky.value); hands.update(dt, p, a, time, dyaw, dpitch); foes.update(game.foes, game.quakes, game.time, dt, p); fx.update(dt, game.bolts, game.time, camera.position); if (!off) hud.update(game, camera, dt); if (paint && !manual) sound.play(game, off ? 0.7 : props.colourAt(p.x, p.z), dt, off); if (paint) picture.draw();
 }
 function watch() {
   if (menu.screen !== 'play') return;
@@ -92,6 +94,6 @@ renderer.setAnimationLoop((now) => { const dt = Math.min(0.1, (now - last) / 100
 
 Object.assign(window, { __vox: {
   game: () => game, place: (x: number, y: number, z: number, yaw = 0, pitch = 0) => { manual = true; if (menu.screen !== 'play') { fresh(); menu.open('play'); hud.show(true); } Object.assign(game.player, { x, y, z, yaw, pitch, vx: 0, vy: 0, vz: 0 }); draw(0.016); draw(0.016); }, manual: (m: boolean) => { manual = m; }, menu, start, title,
-  run: (n: number, i: Partial<Input> = {}) => { manual = true; for (let k = 0; k < n; k++) { step({ ...idle(), ...i, swap: k ? 0 : i.swap ?? 0 }); draw(DT, 0, 0, k === n - 1); } }, colour: () => props.all(), parts: { picture, world, renderer, hands, fx, props }, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, scale: picture.scale, bolts: game.bolts.length }),
+  run: (n: number, i: Partial<Input> = {}) => { manual = true; for (let k = 0; k < n; k++) { step({ ...idle(), ...i, swap: k ? 0 : i.swap ?? 0 }); draw(DT, 0, 0, k === n - 1); } }, colour: () => props.all(), level: () => sound.level(), parts: { picture, world, renderer, hands, fx, props }, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, scale: picture.scale, bolts: game.bolts.length }),
   /** The bot plays n steps without drawing. */ bot: async (n: number, good = true) => { const { Bot } = await import('./sim/bot.ts'); manual = true; bot ??= new Bot(good); for (let k = 0; k < n && !game.down; k++) { step(bot.act(game)); if (k % 2) draw(DT * 2, 0, 0, k >= n - 2); } },
 } });
