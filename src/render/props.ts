@@ -18,6 +18,8 @@ export class Props {
   }
   reset() { this.wave = [-1, -1, -1, -1]; this.beacons.forEach((q) => { q.lit = 0; }); this.bitAt.set(48, 16, 176); }
   spread(n: number) { this.wave[n] = 0; } speaks(s: number) { this.talk = s; } where() { return this.bitAt; }
+  /** How coloured the ground is at a point: 0.12 for the Spark's own circle, 1 inside a wave. */
+  colourAt(x: number, z: number) { return this.wave.some((r, n) => r > Math.hypot(x - ISLANDS[n].beacon.x, z - ISLANDS[n].beacon.z)) ? 1 : 0.12; }
   /** Everything lit at once, for the title and for survival. */
   all() { this.wave = [...REACH]; this.beacons.forEach((q) => { q.lit = 1; }); }
   update(g: Game, cam: THREE.PerspectiveCamera, time: number, dt: number, title: boolean) {
