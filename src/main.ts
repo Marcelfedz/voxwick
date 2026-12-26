@@ -16,7 +16,7 @@ import { Hud } from './ui.ts';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!, renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
-let game = new Game(true), FOV = settings.fov; const camera = new THREE.PerspectiveCamera(FOV, 1, 0.08, 700), world = new World(game.voxels), hands = new Hands(), fx = new Fx(game.voxels), foes = new Foes(), props = new Props(), hud = new Hud(), picture = new Picture(renderer, world.scene, camera, hands.scene, hands.camera); world.scene.add(fx.group, foes.group, props.group); camera.rotation.order = 'YXZ';
+let game = new Game('story'), FOV = settings.fov; const camera = new THREE.PerspectiveCamera(FOV, 1, 0.08, 700), world = new World(game.voxels), hands = new Hands(), fx = new Fx(game.voxels), foes = new Foes(), props = new Props(), hud = new Hud(), picture = new Picture(renderer, world.scene, camera, hands.scene, hands.camera); world.scene.add(fx.group, foes.group, props.group); camera.rotation.order = 'YXZ';
 const size = () => { camera.aspect = hands.camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); hands.camera.updateProjectionMatrix(); picture.size(); }; addEventListener('resize', size); size();
 
 // ---- keys and mouse; a press between two steps must not be lost
@@ -30,10 +30,10 @@ const read = (): Input => { const k = (c: string) => keys.has(c) || taps.has(c),
 const v3 = (o: { x: number; y: number; z: number }) => new THREE.Vector3(o.x, o.y, o.z), lock = async () => { try { await canvas.requestPointerLock(); } catch { /* the browser asks for a short wait after Escape; the next click gets it */ } };
 
 // ---- screens
-const menu = new Menu((what) => { if (what === 'story') start(); if (what === 'resume') { menu.open('play'); hud.show(true); void lock(); } if (what === 'again') { game.story!.again(game); hud.says('', ''); menu.open('play'); hud.show(true); void lock(); } if (what === 'title') title(); if (what === 'settings') FOV = settings.fov; });
-function fresh() { game = new Game(true); world.use(game.voxels); world.refresh(999); fx.voxels = game.voxels; props.reset(); hud.says('', ''); keys.clear(); taps.clear(); }
-function start() { fresh(); menu.open('play'); hud.show(true); hud.banner('World 1: Sunbreak', 'Light the four beacons', 4); void lock(); }
-function title() { document.exitPointerLock(); fresh(); props.all(); hud.show(false); menu.open('title'); }
+const menu = new Menu((what) => { if (what === 'story' || what === 'survival') start(what); if (what === 'resume') { menu.open('play'); hud.show(true); void lock(); } if (what === 'again') { game.story!.again(game); hud.says('', ''); menu.open('play'); hud.show(true); void lock(); } if (what === 'title') title(); if (what === 'settings') FOV = settings.fov; });
+function fresh(mode: 'story' | 'survival' = 'story') { game = new Game(mode); bot = null; world.use(game.voxels); world.refresh(999); fx.voxels = game.voxels; props.reset(); hud.says('', ''); keys.clear(); taps.clear(); }
+function start(mode: 'story' | 'survival' = 'story') { fresh(mode); menu.open('play'); hud.show(true); if (mode === 'story') hud.banner('World 1: Sunbreak', 'Light the four beacons', 4); else { props.all(); hud.banner('Last light', 'Hold the market as long as you can', 3); } void lock(); }
+function title() { document.exitPointerLock(); fresh(); props.all(); hud.show(false); menu.open('title', `<button class="quiet" data-go="survival">Survival</button>${best.wave ? `<p class="best">Best: wave ${best.wave}, ${best.score} points</p>` : ''}`); }
 let downAt = 0, endAt = 0;
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && menu.screen === 'play' && !manual) { menu.open('pause'); keys.clear(); } });
 
@@ -67,7 +67,10 @@ function show(e: Event) {
     case 'learn': hud.banner(`New shape: ${GUNS[e.hand].name}`, GUNS[e.hand].about, 5); break;
     case 'prism': fx.boom(p.x, p.y + 1, p.z, 1, 0xb673ff); hud.banner(`Prism ${e.n} of ${PRISMS.length}`, '', 2.5); break;
     case 'heart': if (e.taken) fx.spark(p.x, p.y + 0.8, p.z, 0xff4a6a, 0, 8); break;
-    case 'down': downAt = time; break;
+    case 'down': downAt = time; if (game.survival) { const q = game.survival; best.wave = Math.max(best.wave, q.wave); best.score = Math.max(best.score, q.score); keep(); } break;
+    case 'took': hud.banner(e.perk.name, e.perk.about, 2.4); fx.ring(p.x, p.y + 0.2, p.z, 3, 0xffd98a, 0.5); break;
+    case 'wave': hud.banner(`Wave ${e.n}`, '', 2.6); break;
+    case 'cleared': hud.banner('The market holds', 'It mends itself while you breathe', 3); break;
     case 'won': endAt = time; { const t = game.story!.seconds; if (!best.story || t < best.story) best.story = t; keep(); } break;
   }
 }
@@ -81,7 +84,7 @@ function draw(dt: number, dyaw = 0, dpitch = 0, paint = true) {
 }
 function watch() {
   if (menu.screen !== 'play') return;
-  if (game.down && time - downAt > 1.5) { document.exitPointerLock(); hud.show(false); menu.open('down', `<h2>The light went out</h2><p>${game.story!.boss ? `Mortar has ${Math.round(game.story!.left * 100)}% of the Hush left in him.` : 'The last beacon still remembers you.'}</p><div class="acts"><button data-go="again">Get up</button><button class="quiet" data-go="title">Leave to title</button></div>`); }
+  if (game.down && time - downAt > 1.5) { document.exitPointerLock(); hud.show(false); const q = game.survival; if (q) menu.open('down', `<h2>The market fell at wave ${q.wave}</h2><dl class="score"><dt>Points</dt><dd>${q.score}</dd><dt>Best</dt><dd>${best.score}</dd><dt>Hush sent home</dt><dd>${game.kills}</dd><dt>Time</dt><dd>${clock(q.seconds)}</dd></dl><div class="acts"><button data-go="survival">Try again</button><button class="quiet" data-go="title">Leave to title</button></div>`); else menu.open('down', `<h2>The light went out</h2><p>${game.story!.boss ? `Mortar has ${Math.round(game.story!.left * 100)}% of the Hush left in him.` : 'The last beacon still remembers you.'}</p><div class="acts"><button data-go="again">Get up</button><button class="quiet" data-go="title">Leave to title</button></div>`); }
   if (game.story?.won && time - endAt > 11) { const s = game.story; document.exitPointerLock(); hud.show(false); menu.open('end', `<h2>Sunbreak is awake</h2><p>World 1 of 6. Next comes Glasswater, a frozen sea with ships in the ice.</p><dl class="score"><dt>Time</dt><dd>${clock(s.seconds)}</dd><dt>Falls</dt><dd>${s.falls}</dd><dt>Hush sent home</dt><dd>${game.kills}</dd><dt>Prisms</dt><dd>${s.prisms.size} of ${PRISMS.length}</dd></dl><div class="acts"><button data-go="story">Play again</button><button class="quiet" data-go="title">Leave to title</button></div>`); }
 }
 title();
