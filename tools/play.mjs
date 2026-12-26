@@ -4,6 +4,7 @@
  *   --at=x:y:z:yaw[:pitch],...   a still from each spot, into shots/
  *   --colour=radius:sky          how much of the world has its colour back
  *   --arms                       every weapon: at rest, firing, aiming, reloading; the fireball, the wall and the nova
+ *   --foes                       each foe standing, warning and attacking, and the golem's three attacks
  *   --cost                       milliseconds per frame, waiting for the graphics card
  *   --size=1600x900 --nobuild --headed
  */
@@ -33,5 +34,11 @@ if (args.arms) {
   await run(20); await shot('w_1ember'); await run(5, { fire: true }); await shot('w_1fire'); await run(20); await run(60, { alt: true }); await shot('w_1charge'); await run(6); await shot('w_1ball'); await run(12); await shot('w_1boom'); await run(60);
   for (const [n, name] of [[2, 'pip'], [3, 'rattle'], [4, 'long']]) { await run(1, { swap: n }); await run(40); await shot(`w_${n}${name}`); await run(2, { fire: true }); await shot(`w_${n}fire`); await run(40, { alt: true }); await shot(`w_${n}aim`); await run(20); await run(1, { reload: true }); await run(n === 2 ? 26 : 40); await shot(`w_${n}reload`); await run(110); }
   await run(1, { wall: true }); await run(6); await shot('w_5wall'); await page.evaluate(() => { window.__vox.game().nova = 999; }); await run(1, { nova: true }); await run(7); await shot('w_6nova');
+}
+if (args.foes) {
+  const set = (kind, d, y) => page.evaluate(([kind, d, y]) => { const v = window.__vox, g = v.game(); g.foes = []; g.bolts = []; g.quakes = []; g.player.hp = g.player.max = 1e6; v.place(48.5, 18, 35, 0, kind === 'mortar' ? 0.08 : -0.06); g.hurt = () => {}; const f = g.spawn(kind, 48.5, y ?? 18, 35 - d); f.rest = 1.6; }, [kind, d, y]);
+  await page.evaluate(() => window.__vox.colour(400, 1));
+  const only = args.foes === true ? null : String(args.foes).split(','); for (const [k, d, y] of [['husk', 3.4], ['nib', 2.6], ['brute', 5.5], ['seer', 5, 19.4]].filter((q) => !only || only.includes(q[0]))) { await set(k, d, y); await run(62); await shot(`f_${k}1`); for (let i = 0; i < 14; i++) { await run(8); if (await page.evaluate(() => window.__vox.game().foes[0]?.mood === 'warn')) break; } await run(18); await shot(`f_${k}2`); await run(k === 'brute' ? 40 : 22); await shot(`f_${k}3`); }
+  if (!only || only.includes('mortar')) { await set('mortar', 15); await run(60); await shot('f_m0'); await run(100); for (const plan of ['volley', 'slam', 'gaze']) { await page.evaluate((plan) => { const f = window.__vox.game().foes[0]; f.mood = 'warn'; f.plan = plan; f.left = 0.9; }, plan); await run(40); await shot(`f_m_${plan}1`); await run(plan === 'slam' ? 78 : 62); await shot(`f_m_${plan}2`); await run(120); } }
 }
 await browser.close(); server.close(); process.exit(bad ? 1 : 0);

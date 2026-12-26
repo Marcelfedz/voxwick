@@ -1,7 +1,8 @@
 /** The whole game without pictures. One call to `step` is a sixtieth of a second; what happened comes out in `events`. */
 import { BOLT_COST, CHARGE, FIREBALL_COST, GUNS, magazine, MANA, newArms, ORDER, spread, type Hand } from './arms.ts';
 import { AIR, LEAF, BLOSSOM, SPARK } from './blocks.ts';
-import { makeFoe, strike, type Foe, type Kind } from './foe.ts';
+import { makeFoe, strike, think, type Foe, type Kind } from './foe.ts';
+import { Nav } from './nav.ts';
 import { newPlayer, walk, type Input, type Moved } from './player.ts';
 import { buildSunbreak } from './sunbreak.ts';
 import type { Broken } from './voxels.ts';
@@ -9,21 +10,28 @@ export const DT = 1 / 60, WALL_REST = 9, WALL_LIFE = 8, NOVA_FULL = 900;
 export interface Bolt { id: number; mine: boolean; look: 'ember' | 'fireball' | 'laser' | 'rock' | 'orb'; colour: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; dmg: number; head: number; splash: number; breaks: number; life: number; born: number; gravity: number; size: number }
 export type Event = Moved | { t: 'fire'; hand: Hand } | { t: 'fireball' } | { t: 'dry' } | { t: 'reload' } | { t: 'loaded' } | { t: 'swap'; hand: Hand } | { t: 'beam'; x: number; y: number; z: number; tx: number; ty: number; tz: number }
   | { t: 'spark'; x: number; y: number; z: number; colour: number; kind: number } | { t: 'boom'; x: number; y: number; z: number; r: number; colour: number } | { t: 'broke'; blocks: Broken[]; x: number; y: number; z: number }
-  | { t: 'hit'; foe: Foe; dmg: number; head: boolean; x: number; y: number; z: number } | { t: 'kill'; foe: Foe; head: boolean } | { t: 'hurt'; dmg: number; x: number; z: number } | { t: 'down' } | { t: 'wall'; x: number; y: number; z: number } | { t: 'wallgone' } | { t: 'nova' } | { t: 'novaready' };
+  | { t: 'hit'; foe: Foe; dmg: number; head: boolean; x: number; y: number; z: number } | { t: 'kill'; foe: Foe; head: boolean } | { t: 'hurt'; dmg: number; x: number; z: number } | { t: 'down' } | { t: 'wall'; x: number; y: number; z: number } | { t: 'wallgone' } | { t: 'nova' } | { t: 'novaready' } | { t: 'warn'; foe: Foe } | { t: 'shoot'; foe: Foe } | { t: 'bite'; foe: Foe } | { t: 'quake'; x: number; y: number; z: number; r: number } | { t: 'spawn'; foe: Foe };
 export interface Mods { fire: number; gun: number; mag: number; reload: number; mana: number; leech: number; pop: number; burn: number; guard: number }
 
 export class Game {
   time = 0; voxels = buildSunbreak(); player = newPlayer(); arms = newArms(); foes: Foe[] = []; bolts: Bolt[] = []; events: Event[] = []; down = false; ids = 1; nova = 0; wallWait = 0; walls: { x: number; y: number; z: number; until: number }[] = [];
   mods: Mods = { fire: 1, gun: 1, mag: 1, reload: 1, mana: 1, leech: 0, pop: 0, burn: 0, guard: 0 };
+  nav = new Nav(); /** Rings running along the ground; jump them. */ quakes: { x: number; y: number; z: number; r: number; most: number; dmg: number; hit: boolean }[] = []; /** How quick and how hard the Hush is. */ fierce = 1; harsh = 1; tough = 1; private navAt = 0;
   private seed = 7; rand() { this.seed = (this.seed * 1664525 + 1013904223) >>> 0; return this.seed / 4294967296; }
   say(e: Event) { this.events.push(e); }
   look() { const p = this.player, c = Math.cos(p.pitch); return { x: -Math.sin(p.yaw) * c, y: Math.sin(p.pitch), z: -Math.cos(p.yaw) * c }; }
-  spawn(kind: Kind, x: number, y: number, z: number) { const f = makeFoe(this.ids++, kind, x, y, z, this.time); this.foes.push(f); return f; }
+  spawn(kind: Kind, x: number, y: number, z: number) { const f = makeFoe(this.ids++, kind, x, y, z, this.time, kind === 'dummy' ? 1 : this.tough); this.foes.push(f); this.say({ t: 'spawn', foe: f }); return f; }
+  /** At most three aim at once, so a crowd is a problem and not a wall of fire. */
+  mayAttack(f: Foe) { let n = 0; for (const o of this.foes) if (o !== f && o.kind !== 'nib' && (o.mood === 'warn' || o.mood === 'act')) n++; return n < 3; }
+  quake(x: number, y: number, z: number, most: number, dmg: number) { this.quakes.push({ x, y, z, r: 0.5, most, dmg: dmg * this.harsh, hit: false }); this.say({ t: 'quake', x, y, z, r: most }); }
 
   step(i: Input) {
     if (this.down) return; this.time += DT; const p = this.player;
     walk(p, i, this.voxels, DT, (m) => { this.say(m); if (m.t === 'burn') this.hurt(12, p.x, p.z); if (m.t === 'fell') this.hurt(20, p.x, p.z); });
     this.hold(i); this.powers(i); this.fly();
+    if (this.foes.length && this.time > this.navAt) { this.navAt = this.time + 0.3; if (p.ground || !this.nav.dist(p.x, p.y, p.z)) this.nav.fill(this.voxels, p.x, p.y, p.z); }
+    for (const f of [...this.foes]) if (f.hp > 0) think(f, this, DT);
+    for (const q of this.quakes) { q.r += 11 * DT; const d = Math.hypot(p.x - q.x, p.z - q.z); if (!q.hit && Math.abs(d - q.r) < 0.5 && p.y - q.y < 0.7 && p.y - q.y > -1.5) { q.hit = true; this.hurt(q.dmg, q.x, q.z); p.vy = 6; p.ground = false; } } this.quakes = this.quakes.filter((q) => q.r < q.most);
     for (const f of this.foes) if (f.burn > 0) { const q = Math.min(f.burn, 14 * DT); f.burn -= q; this.wound(f, q, false, f.x, f.y + f.h / 2, f.z, true); }
     this.foes = this.foes.filter((f) => f.hp > 0);
   }
@@ -63,7 +71,7 @@ export class Game {
   private fly() {
     const p = this.player;
     for (const b of this.bolts) {
-      b.life -= DT; b.vy -= b.gravity * DT; const v = Math.hypot(b.vx, b.vy, b.vz), dx = b.vx / v, dy = b.vy / v, dz = b.vz / v, wall = this.voxels.ray(b.x, b.y, b.z, dx, dy, dz, v * DT); let d = wall ? wall.d : v * DT, foe: Foe | null = null, head = false, me = false;
+      b.life -= DT; b.vy -= b.gravity * DT; if (b.look === 'orb') { const n = Math.hypot(p.x - b.x, p.y + 1 - b.y, p.z - b.z), s = Math.hypot(b.vx, b.vy, b.vz), k = 1.9 * DT; b.vx += ((p.x - b.x) / n * s - b.vx) * k; b.vy += ((p.y + 1 - b.y) / n * s - b.vy) * k; b.vz += ((p.z - b.z) / n * s - b.vz) * k; } const v = Math.hypot(b.vx, b.vy, b.vz), dx = b.vx / v, dy = b.vy / v, dz = b.vz / v, wall = this.voxels.ray(b.x, b.y, b.z, dx, dy, dz, v * DT); let d = wall ? wall.d : v * DT, foe: Foe | null = null, head = false, me = false;
       if (b.mine) for (const f of this.foes) { const s = strike(f, b.x, b.y, b.z, dx, dy, dz, d, b.size); if (s) { d = s.d; foe = f; head = s.head; } }
       else { const s = strike({ x: p.x, y: p.y, z: p.z, r: p.r - 0.05, h: p.h } as Foe, b.x, b.y, b.z, dx, dy, dz, d, b.size * 0.6); if (s) { d = s.d; me = true; } }
       b.x += dx * d; b.y += dy * d; b.z += dz * d;
@@ -86,7 +94,7 @@ export class Game {
 
   // ---- harm
   wound(f: Foe, dmg: number, head: boolean, x: number, y: number, z: number, quiet = false) {
-    if (f.hp <= 0) return; f.hp -= dmg; if (!quiet) { f.hurtAt = this.time; this.say({ t: 'hit', foe: f, dmg, head, x, y, z }); if (this.mods.burn && this.arms.hand === 'ember') f.burn = this.mods.burn; }
+    if (f.hp <= 0) return; if (f.kind === 'mortar') { if (f.mood === 'rise') return; if (!head) dmg *= 0.55; } f.hp -= dmg; if (!quiet) { f.hurtAt = this.time; this.say({ t: 'hit', foe: f, dmg, head, x, y, z }); if (this.mods.burn && this.arms.hand === 'ember') f.burn = this.mods.burn; }
     const was = this.nova; this.nova = Math.min(NOVA_FULL, this.nova + Math.min(dmg, dmg + f.hp)); if (was < NOVA_FULL && this.nova >= NOVA_FULL) this.say({ t: 'novaready' });
     if (f.hp > 0) return; f.hp = 0; this.say({ t: 'kill', foe: f, head }); this.player.hp = Math.min(this.player.max, this.player.hp + this.mods.leech);
     if (this.mods.pop && head) this.boom(f.x, f.y + f.h * 0.7, f.z, this.mods.pop, 4, 0, 0xffc23d, true, f);
@@ -102,6 +110,6 @@ export class Game {
       if (any) { this.wallWait = WALL_REST; this.say({ t: 'wall', x: cx + 0.5, y: p.y, z: cz + 0.5 }); }
     }
     if (this.walls.length && this.walls[0].until < this.time) { const now = this.walls.filter((w) => w.until < this.time); this.walls = this.walls.filter((w) => w.until >= this.time); for (const w of now) if (v.get(w.x, w.y, w.z) === SPARK) v.set(w.x, w.y, w.z, AIR); this.say({ t: 'wallgone' }); }
-    if (i.nova && this.nova >= NOVA_FULL) { this.nova = 0; this.say({ t: 'nova' }); for (const f of [...this.foes]) { const d = Math.hypot(f.x - p.x, f.y - p.y, f.z - p.z); if (d < 16) { f.vx += (f.x - p.x) / Math.max(d, 1) * 9; f.vz += (f.z - p.z) / Math.max(d, 1) * 9; f.vy = 6; this.wound(f, 140, false, f.x, f.y + f.h / 2, f.z); } } this.nova = 0; this.bolts = this.bolts.filter((b) => b.mine); }
+    if (i.nova && this.nova >= NOVA_FULL) { this.nova = 0; this.say({ t: 'nova' }); for (const f of [...this.foes]) { const d = Math.hypot(f.x - p.x, f.y - p.y, f.z - p.z); if (d < 16) { if (f.kind === 'mortar') { this.wound(f, 260, true, f.x, f.y + 3, f.z); continue; } f.vx += (f.x - p.x) / Math.max(d, 1) * 9; f.vz += (f.z - p.z) / Math.max(d, 1) * 9; f.vy = 6; this.wound(f, 140, false, f.x, f.y + f.h / 2, f.z); } } this.nova = 0; this.bolts = this.bolts.filter((b) => b.mine); }
   }
 }

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import '@fontsource/pixelify-sans/latin-500.css'; import '@fontsource/pixelify-sans/latin-600.css';
 import './style.css';
+import { Foes } from './render/foes.ts';
 import { Fx } from './render/fx.ts';
 import { Hands } from './render/hands.ts';
 import { Picture } from './render/picture.ts';
@@ -12,7 +13,7 @@ import { Hud } from './ui.ts';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!, renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
-let game = new Game(); const FOV = 82, camera = new THREE.PerspectiveCamera(FOV, 1, 0.08, 700), world = new World(game.voxels), hands = new Hands(), fx = new Fx(game.voxels), hud = new Hud(), picture = new Picture(renderer, world.scene, camera, hands.scene, hands.camera); world.scene.add(fx.group); camera.rotation.order = 'YXZ';
+let game = new Game(); const FOV = 82, camera = new THREE.PerspectiveCamera(FOV, 1, 0.08, 700), world = new World(game.voxels), hands = new Hands(), fx = new Fx(game.voxels), foes = new Foes(), hud = new Hud(), picture = new Picture(renderer, world.scene, camera, hands.scene, hands.camera); world.scene.add(fx.group, foes.group); camera.rotation.order = 'YXZ';
 const size = () => { camera.aspect = hands.camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); hands.camera.updateProjectionMatrix(); picture.size(); }; addEventListener('resize', size); size();
 
 // ---- keys and mouse; a press between two steps must not be lost
@@ -34,7 +35,11 @@ function show(e: Event) {
     case 'boom': fx.boom(e.x, e.y, e.z, e.r, e.colour); break;
     case 'broke': fx.broke(e.blocks, e.x, e.y, e.z); break;
     case 'hit': hud.hit(v3(e), e.dmg, e.head, false); fx.spark(e.x, e.y, e.z, e.head ? 0xffd23d : 0xffffff, 0, 5); break;
-    case 'kill': hud.hit(v3(e.foe), 0, e.head, true); break;
+    case 'kill': hud.hit(v3(e.foe), 0, e.head, true); fx.shatter(e.foe.x, e.foe.y, e.foe.z, e.foe.r, e.foe.h, e.foe.kind === 'mortar'); fx.light(e.foe.x, e.foe.y + 1, e.foe.z, 0xffd9a0, 12, 0.25); break;
+    case 'spawn': fx.ring(e.foe.x, e.foe.y + 0.1, e.foe.z, e.foe.r * 3.5, 0xff3b5c, 0.8); break;
+    case 'shoot': foes.get(e.foe.id)?.kicked(); break;
+    case 'bite': fx.spark(e.foe.x, e.foe.y + 0.5, e.foe.z, 0xff3b5c); break;
+    case 'quake': fx.boom(e.x, e.y + 0.3, e.z, Math.min(3, e.r / 5), 0xffa04a); fx.shake = Math.max(fx.shake, e.r > 10 ? 1 : 0.5); break;
     case 'hurt': hud.hurt(e.x, e.z); fx.shake = Math.max(fx.shake, Math.min(0.6, e.dmg / 40)); break;
     case 'land': hands.landed(e.power ?? 0); break;
     case 'double': fx.ring(p.x, p.y, p.z, 1.1, 0xffd9a0, 0.3); break;
@@ -47,7 +52,7 @@ function step(i: Input) { game.step(i); const now = game.events; game.events = [
 function draw(dt: number, dyaw = 0, dpitch = 0, paint = true) {
   time += dt; const p = game.player, a = game.arms; world.refresh(); punch *= Math.max(0, 1 - dt * 9); tilt += ((p.slide ? 0.05 : 0) - tilt) * Math.min(1, dt * 9); const s = fx.shake * fx.shake * 0.09;
   camera.position.set(p.x, p.y + p.eye, p.z); camera.rotation.set(p.pitch + punch + Math.sin(time * 61) * s, p.yaw + Math.sin(time * 53) * s, tilt + Math.sin(time * 47) * s); fov += (FOV / (1 + (GUNS[a.hand].zoom - 1) * a.aim) + (p.dash > 0 ? 12 : p.slide ? 6 : 0) - fov) * Math.min(1, dt * 16); if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); } camera.updateMatrixWorld();
-  world.update(camera, time, hue.sky.value); hands.update(dt, p, a, time, dyaw, dpitch); fx.update(dt, game.bolts, game.time, camera.position); hud.update(game, camera, dt); if (paint) picture.draw();
+  world.update(camera, time, hue.sky.value); hands.update(dt, p, a, time, dyaw, dpitch); foes.update(game.foes, game.quakes, game.time, dt, p); fx.update(dt, game.bolts, game.time, camera.position); hud.update(game, camera, dt); if (paint) picture.draw();
 }
 world.refresh(999);
 renderer.setAnimationLoop((now) => { const dt = Math.min(0.1, (now - last) / 1000); last = now; if (manual) return; picture.pace(dt); left += dt; const y = yaw, x = pitch; while (left >= DT) { step(read()); left -= DT; } draw(dt, y, x); });
