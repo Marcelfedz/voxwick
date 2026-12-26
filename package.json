@@ -1,0 +1,24 @@
+{
+  "name": "voxwick",
+  "private": true,
+  "version": "0.0.0",
+  "description": "A first-person shooter in a breakable block world: wands, blasters and beacons that bring the colour back",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.ts",
+    "play": "node tools/play.mjs"
+  },
+  "engines": { "node": ">=23.6" },
+  "dependencies": { "three": "^0.185.1" },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/three": "^0.185.4",
+    "playwright": "^1.62.1",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.6"
+  }
+}
