@@ -17,8 +17,11 @@ export function island(v: Voxels, i: Island, top: number, under: number) {
   }
 }
 export function tree(v: Voxels, x: number, z: number, y: number, tall: number, leaf: number) {
-  for (let j = 0; j < tall; j++) v.set(x, y + j, z, LOG);
-  for (let a = -3; a <= 3; a++) for (let b = -2; b <= 2; b++) for (let c = -3; c <= 3; c++) if (Math.hypot(a, b * 1.35, c) < 2.75 + hash(x + a, z + c, b) * 0.6 && !v.get(x + a, y + tall + b, z + c)) v.set(x + a, y + tall + b, z + c, leaf);
+  // the trunk leans one way half way up, then opens into boughs, each with its own cloud of leaves
+  const turn = hash(x, z, 1) * 6.28, lx = Math.round(Math.cos(turn)), lz = Math.round(Math.sin(turn)), bend = Math.max(2, tall >> 1); for (let j = 0; j < tall; j++) v.set(x + (j >= bend ? lx : 0), y + j, z + (j >= bend ? lz : 0), LOG);
+  const cx = x + lx, cz = z + lz, cloud = (px: number, py: number, pz: number, r: number) => { const n = Math.ceil(r); for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) for (let c = -n; c <= n; c++) if (Math.hypot(a, b * 1.25, c) <= r && !v.get(px + a, py + b, pz + c)) v.set(px + a, py + b, pz + c, leaf); };
+  for (let k = 0; k < 3; k++) { const a = turn + 0.6 + k * 2.09 + hash(x, z, k + 2) * 0.6, far = 2 + (k & 1), up = tall - 1 + (k === 1 ? 1 : 0); for (let q = 1; q <= far; q++) v.set(Math.round(cx + Math.cos(a) * q), y + up - far + q, Math.round(cz + Math.sin(a) * q), LOG); cloud(Math.round(cx + Math.cos(a) * far), y + up + 1, Math.round(cz + Math.sin(a) * far), 1.75 + hash(z, x, k) * 0.5); }
+  cloud(cx, y + tall + 1, cz, 2.3);
 }
 export function house(v: Voxels, x: number, z: number, y: number, w: number, d: number, h: number, wall: number, door: 'n' | 's' | 'e' | 'w') {
   const x1 = x + w - 1, z1 = z + d - 1, mx = (x + x1) >> 1, mz = (z + z1) >> 1;
