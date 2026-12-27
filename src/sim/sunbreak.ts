@@ -56,6 +56,7 @@ export const SUNBREAK: Realm = {
   id: 'sunbreak', number: 1, name: 'Sunbreak', place: 'Gardens, a market and a foundry on floating islands',
   intro: ['The Stack was one world: thousands of islands, built by two schools that loved each other. The Wands dreamed the blocks. The Engines held them up. Every island had a beacon, and its light gave things their colour.', 'Then the Hush came. First the colour goes, then the sound, then the blocks.', 'You are a Wick, an apprentice lamplighter. The last one. Sunbreak is where you wake up.'],
   islands: ISLANDS, start: { x: 48.5, y: 14, z: 179.5, yaw: 0 }, bridges: [{ x: 48, z0: 151, z1: 141, y0: 14, y1: 14 }, { x: 48, z0: 95, z1: 87, y0: 14, y1: 18 }, { x: 48, z0: 55, z1: 46, y0: 18, y1: 18 }], pads: PADS,
+  forges: [{ x: 42.5, y: 14, z: 159.5 }, { x: 42.5, y: 14, z: 103.5 }, { x: 37.5, y: 18, z: 62.5 }],
   prisms: [{ x: 48.5, y: 21.9, z: 182.9 }, { x: 91.5, y: 14.9, z: 116.5 }, { x: 24.5, y: 24.9, z: 115.5 }, { x: 48.5, y: 28.9, z: 71.5 }, { x: 48.5, y: 24.9, z: 38.5 }], build: buildSunbreak,
   chests: [
     { id: 'islet', name: 'The chest that floated off', zone: 1, x: 91.5, y: 14, z: 119.5, prize: { mana: 15 } }, { id: 'cellar', name: "The mayor's savings", zone: 1, x: 24.5, y: 14, z: 114.5, lock: 'ambush', prize: { heart: 20 } },

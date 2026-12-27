@@ -13,5 +13,4 @@ export const GUNS: Record<Hand, Gun> = {
 export const CHARGE = 0.75, MANA = 100;
 export interface Arms { hand: Hand; owned: Hand[]; ammo: Record<Hand, number>; mana: number; manaAt: number; next: number; reload: number; draw: number; charge: number; aim: number; heat: number; held: boolean; /** What the wand is made of, and what else it knows. */ spell: Spell; spells: Spell[] }
 export const newArms = (): Arms => ({ hand: 'ember', owned: ['ember', 'pip'], ammo: { ember: 0, pip: 14, rattle: 42, longlight: 5, drum: 6 }, mana: MANA, manaAt: 0, next: 0, reload: 0, draw: 0, charge: 0, aim: 0, heat: 0, held: false, spell: 'ember', spells: ['ember'] });
-export const magazine = (h: Hand, more: number) => Math.round(GUNS[h].mag * more);
 export const spread = (a: Arms, moving: number) => { const [wide, tight] = GUNS[a.hand].spread; return tight + (wide - tight) * (1 - a.aim) * (0.35 + 0.35 * Math.min(1, moving / 8) + 0.3 * a.heat) + tight * a.heat; };

@@ -17,6 +17,7 @@ import { best, journey, keep, settings, wipe } from './save.ts';
 import { BOSSES } from './sim/game.ts';
 import { realm, REALMS } from './sim/realms.ts';
 import { SPELLS } from './sim/spells.ts';
+import type { Tool } from './sim/forge.ts';
 import type { Past } from './sim/story.ts';
 import { Hud } from './ui.ts';
 
@@ -27,7 +28,7 @@ const size = () => { camera.aspect = hands.camera.aspect = innerWidth / innerHei
 
 // ---- keys and mouse; a press between two steps must not be lost
 const keys = new Set<string>(), taps = new Set<string>(); let bot: import('./sim/bot.ts').Bot | null = null, yaw = 0, pitch = 0, swap = 0, last = 0, left = 0, time = 0, manual = false, tilt = 0, punch = 0, fov = FOV;
-addEventListener('keydown', (e) => { if (e.repeat) return; keys.add(e.code); taps.add(e.code); if (/^Digit[1-5]$/.test(e.code)) swap = +e.code[5]; if (['Space', 'Tab'].includes(e.code)) e.preventDefault(); if (e.code === 'Tab' && menu.screen === 'play' && !manual) document.exitPointerLock(); }); addEventListener('keyup', (e) => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
+addEventListener('keydown', (e) => { if (e.repeat) return; keys.add(e.code); taps.add(e.code); if (/^Digit[1-5]$/.test(e.code)) swap = +e.code[5]; if (['Space', 'Tab'].includes(e.code)) e.preventDefault(); if (e.code === 'Escape' && menu.screen === 'forge') document.querySelector<HTMLElement>('#menu.forge > header button')?.click(); if (e.code === 'Tab' && menu.screen === 'play' && !manual) document.exitPointerLock(); }); addEventListener('keyup', (e) => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
 canvas.addEventListener('mousedown', (e) => { if (!document.pointerLockElement) { if (menu.screen === 'play') void lock(); return; } keys.add('m' + e.button); taps.add('m' + e.button); }); addEventListener('mouseup', (e) => keys.delete('m' + e.button)); addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('wheel', (e) => { swap = e.deltaY > 0 ? 10 : -10; }, { passive: true });
 addEventListener('mousemove', (e) => { if (!document.pointerLockElement) return; const k = 0.0021 * settings.sense * fov / FOV; yaw += e.movementX * k; pitch += e.movementY * k; });
@@ -39,7 +40,8 @@ const v3 = (o: { x: number; y: number; z: number }) => new THREE.Vector3(o.x, o.
 const menu = new Menu((what) => {
   const [verb, id] = what.split(':'), back = () => { menu.play(); hud.show(true); void lock(); };
   if (verb === 'play') start('story', id); if (verb === 'survival') start('survival'); if (verb === 'intro') { look(id); menu.intro(realm(id)); } if (verb === 'worlds') { look(journey.at); menu.worlds(); } if (verb === 'title') title(); if (verb === 'leave') { save(); title(); }
-  if (verb === 'resume') back(); if (verb === 'again') { game.story!.again(game); hud.says('', ''); back(); } if (verb === 'wipe') menu.sure(); if (verb === 'forget') { wipe(); title(); } if (verb === 'settings') { FOV = settings.fov; sound.volume(settings.volume); }
+  if (verb === 'resume') back(); if (verb === 'bench') { look(journey.at); menu.forge(game, 'worlds'); }
+  if (verb === 'forge') { const n = game.events.length; if (game.forge(id as Tool)) { const now = game.events.splice(n); for (const e of now) sound.hear(e, game); if (real) save(); else if (!game.survival) { journey.hero = game.hero(); keep(); } } menu.forge(game, real || game.survival ? 'resume' : 'worlds'); } if (verb === 'again') { game.story!.again(game); hud.says('', ''); back(); } if (verb === 'wipe') menu.sure(); if (verb === 'forget') { wipe(); title(); } if (verb === 'settings') { FOV = settings.fov; sound.volume(settings.volume); }
 });
 /** Remembers the journey: at every beacon, treasure, waking and way out. */
 function save() { const s = game.story; if (!s || !real) return; journey.hero = game.hero(); journey.pasts[game.realm.id] = s.keep(); journey.at = s.won && game.realm.next && REALMS.some((r) => r.id === game.realm.next) ? game.realm.next : game.realm.id; keep(); }
@@ -90,6 +92,7 @@ function show(e: Event) {
     case 'cleared': hud.banner('The market holds', 'It mends itself while you breathe', 3); break;
     case 'won': endAt = time; break;
     case 'save': save(); break;
+    case 'forge': menu.forge(game, 'resume'); hud.show(false); keys.clear(); if (document.pointerLockElement) document.exitPointerLock(); break;
     case 'wake': fx.burst(e.x, e.y + 0.6, e.z, [0xffb347, 0x5fe3ff, 0xff8fc0, 0x9be84a, 0xffe07a], 60, 1.4); fx.ring(e.x, e.y + 0.1, e.z, 4, 0xffd98a, 0.8); hud.banner(`${e.name} is awake`, '', 2.6); break;
     case 'job': hud.banner(e.job.name, e.job.time ? `${e.job.task}. ${e.job.time} seconds` : e.job.task, 3.6); break;
     case 'item': fx.burst(e.x, e.y + 0.7, e.z, [0x8ff0ff, 0xffffff], 18); break;
@@ -109,7 +112,7 @@ function show(e: Event) {
 }
 function step(i: Input) { game.step(i); const now = game.events; game.events = []; for (const e of now) { show(e); sound.hear(e, game); } }
 function draw(dt: number, dyaw = 0, dpitch = 0, paint = true) {
-  time += dt; const p = game.player, a = game.arms, off = ['title', 'worlds', 'intro'].includes(menu.screen); world.refresh(); punch *= Math.max(0, 1 - dt * 9); tilt += ((p.slide ? 0.05 : 0) - tilt) * Math.min(1, dt * 9); const s = settings.shake ? fx.shake * fx.shake * 0.09 : 0, fallen = game.down ? Math.min(1, (time - downAt) * 2.2) : 0, gun = GUNS[a.hand];
+  time += dt; const p = game.player, a = game.arms, off = ['title', 'worlds', 'intro', 'forge'].includes(menu.screen) && !(menu.screen === 'forge' && (real || !!game.survival)); world.refresh(); punch *= Math.max(0, 1 - dt * 9); tilt += ((p.slide ? 0.05 : 0) - tilt) * Math.min(1, dt * 9); const s = settings.shake ? fx.shake * fx.shake * 0.09 : 0, fallen = game.down ? Math.min(1, (time - downAt) * 2.2) : 0, gun = GUNS[a.hand];
   if (off) { const t = time * 0.05 + 2.2, i = game.realm.islands[1]; camera.position.set(i.x + Math.sin(t) * 47, i.y + 19 + Math.sin(time * 0.11) * 4, i.z + 4 + Math.cos(t) * 40); camera.lookAt(i.x, i.y - 1, i.z - 2); }
   else { camera.position.set(p.x, p.y + p.eye - fallen * 1.1, p.z); camera.rotation.set(p.pitch + punch + Math.sin(time * 61) * s, p.yaw + Math.sin(time * 53) * s, tilt + fallen * 0.7 + Math.sin(time * 47) * s); }
   fov += ((off ? 55 : FOV / (1 + (gun.zoom - 1) * a.aim) + (p.dash > 0 ? 12 : p.slide ? 6 : 0)) - fov) * Math.min(1, dt * 16); if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); } camera.updateMatrixWorld(); hands.scene.visible = !off && !game.down;
@@ -118,10 +121,10 @@ function draw(dt: number, dyaw = 0, dpitch = 0, paint = true) {
 function watch() {
   if (menu.screen !== 'play') return;
   if (game.down && time - downAt > 1.5) { document.exitPointerLock(); hud.show(false); const q = game.survival, s = game.story; if (q) menu.card('down', `<h2>The market fell at wave ${q.wave}</h2><dl class="score"><dt>Points</dt><dd>${q.score}</dd><dt>Best</dt><dd>${best.score}</dd><dt>Hush sent home</dt><dd>${game.kills}</dd><dt>Time</dt><dd>${clock(q.seconds)}</dd></dl><div class="acts"><button data-go="survival">Try again</button><button class="quiet" data-go="title">Leave to title</button></div>`); else if (s) { save(); menu.card('down', `<h2>The light went out</h2><p>${s.boss ? `${game.realm.boss.name} has ${Math.round(s.left * 100)}% of the Hush left inside.` : 'The last beacon still remembers you.'}</p><div class="acts"><button data-go="again">Get up</button><button class="quiet" data-go="title">Leave to title</button></div>`); } }
-  if (game.story?.won && time - endAt > 11) { const s = game.story, r = game.realm, next = REALMS.find((q) => q.id === r.next), left = r.jobs.filter((j) => !s.jobs.has(j.id)).length + r.chests.length - s.chests.size; save(); document.exitPointerLock(); hud.show(false); menu.card('end', `<h2>${r.name} is awake</h2><p>“${r.page}”</p><dl class="score"><dt>Time</dt><dd>${clock(s.seconds)}</dd><dt>Falls</dt><dd>${s.falls}</dd><dt>People awake</dt><dd>${s.woken.size} of ${r.folk.length}</dd><dt>Prisms</dt><dd>${s.prisms.size} of ${r.prisms.length}</dd></dl>${left ? `<p>There are still ${left} jobs and chests here. You can come back whenever you like.</p>` : ''}${next ? '' : '<p>The road goes on to Neon Hollow, a city that hangs upside down. It is not built yet.</p>'}<div class="acts">${next ? `<button data-go="intro:${next.id}">On to ${next.name}</button>` : ''}<button class="${next ? 'quiet' : ''}" data-go="worlds">Worlds</button></div>`); }
+  if (game.story?.won && time - endAt > 11) { const s = game.story, r = game.realm, next = REALMS.find((q) => q.id === r.next), left = r.jobs.filter((j) => !s.jobs.has(j.id)).length + r.chests.length - s.chests.size; save(); document.exitPointerLock(); hud.show(false); menu.card('end', `<h2>${r.name} is awake</h2><p>“${r.page}”</p><dl class="score"><dt>Time</dt><dd>${clock(s.seconds)}</dd><dt>Falls</dt><dd>${s.falls}</dd><dt>People awake</dt><dd>${s.woken.size} of ${r.folk.length}</dd><dt>Prisms</dt><dd>${s.prisms.size} of ${r.prisms.length}</dd></dl>${left ? `<p>There are still ${left} jobs and chests here. You can come back whenever you like.</p>` : ''}${next ? '' : '<p>The road goes on to Neon Hollow, a city that hangs upside down. It is not built yet.</p>'}<div class="acts">${next ? `<button data-go="intro:${next.id}">On to ${next.name}</button>` : ''}<button class="quiet" data-go="bench">Forge</button><button class="${next ? 'quiet' : ''}" data-go="worlds">Worlds</button></div>`); }
 }
 title();
-renderer.setAnimationLoop((now) => { const dt = Math.min(0.1, (now - last) / 1000); last = now; if (manual) return; picture.pace(dt); const y = yaw, x = pitch; if (menu.screen === 'play') { left += dt; while (left >= DT) { step(read()); left -= DT; } watch(); } else { left = 0; yaw = pitch = 0; taps.clear(); if (menu.screen === 'pause') { picture.draw(); return; } } draw(dt, y, x); });
+renderer.setAnimationLoop((now) => { const dt = Math.min(0.1, (now - last) / 1000); last = now; if (manual) return; picture.pace(dt); const y = yaw, x = pitch; if (menu.screen === 'play') { left += dt; while (left >= DT) { step(read()); left -= DT; } watch(); } else { left = 0; yaw = pitch = 0; taps.clear(); if ((menu.screen === 'pause' || (menu.screen === 'forge' && (real || game.survival)))) { picture.draw(); return; } } draw(dt, y, x); });
 
 Object.assign(window, { __vox: {
   game: () => game, place: (x: number, y: number, z: number, yaw = 0, pitch = 0) => { manual = true; if (menu.screen !== 'play') { fresh('story', game.realm.id); menu.play(); hud.show(true); } Object.assign(game.player, { x, y, z, yaw, pitch, vx: 0, vy: 0, vz: 0 }); hud.banner('', '', 0); draw(0.016); draw(0.016); }, manual: (m: boolean) => { manual = m; }, menu, start, title, look, journey,

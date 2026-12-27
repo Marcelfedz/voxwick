@@ -50,6 +50,7 @@ export const RUSTROOT: Realm = {
   id: 'rustroot', number: 3, name: 'Rustroot', place: 'A jungle growing through a crashed star freighter',
   intro: ['The Perennial carried seeds between the stars. When its lights went grey it fell on the Stack, and the seeds did what seeds do.', 'Something in the greenhouse kept the ship company while it died. It learned the engines, the alarms, the names of the crew. It will not let any of them go.', 'The pages say the lamplighter came this way. Bit has gone very quiet about that.'],
   islands: ISLANDS, start: { x: 48.5, y: 14, z: 180.5, yaw: 0 }, bridges: [{ x: 48, z0: 151, z1: 141, y0: 14, y1: 14 }, { x: 48, z0: 95, z1: 87, y0: 14, y1: 18 }, { x: 48, z0: 55, z1: 46, y0: 18, y1: 18 }], pads: PADS, build,
+  forges: [{ x: 55.5, y: 14, z: 156.5 }, { x: 38.5, y: 14, z: 99.5 }, { x: 41.5, y: 18, z: 60.5 }],
   prisms: [{ x: 60.5, y: 22.9, z: 172.5 }, { x: 22.5, y: 21.9, z: 129.5 }, { x: 74.5, y: 21.9, z: 105.5 }, { x: 48.5, y: 25.9, z: 70.5 }, { x: 27.5, y: 23.9, z: 72.5 }],
   chests: [
     { id: 'engine', name: 'The engine that still hums', zone: 0, x: 63.5, y: 15, z: 172.5, prize: { heart: 20 } }, { id: 'nest', name: 'The nest', zone: 1, x: 71.5, y: 21, z: 129.5, prize: { mana: 20 } },

@@ -2,6 +2,14 @@
 
 Versions are X.Y.Z: X breaks saves or changes the game, Y adds a feature, Z fixes one.
 
+## 0.7.0
+
+The forge.
+
+- Nell, the last of the Engines, sets up beside every beacon you light. She trades coins for marks: each spell and each gun goes from mark 1 to mark 5.
+- Every mark hits 15% harder. The third and the fifth change how the thing works: a second ember, a pistol that keeps firing, frozen foes that burst.
+- The mark of what you hold is on the screen. The forge is also open from the map of worlds, and in survival between waves (that run has its own purse).
+
 ## 0.6.0
 
 - Coins: foes, chests, prisms, jobs and survival waves give them, and the purse is saved. The forge, in the next version, is where they go.
