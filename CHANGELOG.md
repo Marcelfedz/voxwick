@@ -2,6 +2,10 @@
 
 Versions are X.Y.Z: X breaks saves or changes the game, Y adds a feature, Z fixes one.
 
+## 0.5.1
+
+- Trees look like trees: round trunks that bend and open into boughs, and crowns made of tufts of leaves. They still break piece by piece.
+
 ## 0.5.0
 
 World 3 of 6: Rustroot.
