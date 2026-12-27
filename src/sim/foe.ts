@@ -1,6 +1,5 @@
 /** What the Hush sends, and how it thinks. Every attack is announced before it lands. */
 import type { Game } from './game.ts';
-import { ISLANDS } from './sunbreak.ts';
 export type Kind = 'husk' | 'nib' | 'brute' | 'seer' | 'mortar' | 'dummy';
 export interface Sort { name: string; hp: number; r: number; h: number; speed: number; /** Seconds of warning before it attacks. */ warn: number; rest: number; dmg: number; near: number; far: number; xp: number; about: string }
 export const SORTS: Record<Kind, Sort> = {
@@ -12,8 +11,8 @@ export const SORTS: Record<Kind, Sort> = {
   mortar: { name: 'Mortar', hp: 3400, r: 1.7, h: 5.6, speed: 3, warn: 0.9, rest: 1.5, dmg: 18, near: 6, far: 60, xp: 400, about: 'He built these islands' },
 };
 export type Mood = 'rise' | 'move' | 'warn' | 'act' | 'fall';
-export interface Foe { id: number; kind: Kind; x: number; y: number; z: number; vx: number; vy: number; vz: number; r: number; h: number; ground: boolean; hp: number; max: number; yaw: number; born: number; hurtAt: number; burn: number; mood: Mood; /** Seconds left in this mood. */ left: number; rest: number; shots: number; side: number; stuck: number; plan: 'volley' | 'slam' | 'gaze' | 'call' | ''; phase: number; pitch: number; beam: { x: number; y: number; z: number } | null; stride: number; /** Seconds without seeing Wick or getting any closer. */ lost: number }
-export const makeFoe = (id: number, kind: Kind, x: number, y: number, z: number, now: number, tough = 1): Foe => { const s = SORTS[kind]; return { id, kind, x, y, z, vx: 0, vy: 0, vz: 0, r: s.r, h: s.h, ground: true, hp: s.hp * tough, max: s.hp * tough, yaw: 0, born: now, hurtAt: -9, burn: 0, mood: 'rise', left: kind === 'mortar' ? 2.4 : 0.9, rest: 0.5 + (id % 5) * 0.3, shots: 0, side: id % 2 ? 1 : -1, stuck: 0, plan: '', phase: 0, pitch: 0, beam: null, stride: 0, lost: 0 }; };
+export interface Foe { id: number; kind: Kind; x: number; y: number; z: number; vx: number; vy: number; vz: number; r: number; h: number; ground: boolean; hp: number; max: number; yaw: number; born: number; hurtAt: number; burn: number; mood: Mood; /** Seconds left in this mood. */ left: number; rest: number; shots: number; side: number; stuck: number; plan: 'volley' | 'slam' | 'gaze' | 'call' | ''; phase: number; pitch: number; beam: { x: number; y: number; z: number } | null; stride: number; /** Seconds without seeing Wick or getting any closer. */ lost: number; /** A name of its own, and how much bigger than its kind. */ name: string; grow: number; chill: number; /** Until when it is frozen, slowed or held. */ frozen: number; slow: number }
+export const makeFoe = (id: number, kind: Kind, x: number, y: number, z: number, now: number, tough = 1): Foe => { const s = SORTS[kind]; return { id, kind, x, y, z, vx: 0, vy: 0, vz: 0, r: s.r, h: s.h, ground: true, hp: s.hp * tough, max: s.hp * tough, yaw: 0, born: now, hurtAt: -9, burn: 0, mood: 'rise', left: kind === 'mortar' ? 2.4 : 0.9, rest: 0.5 + (id % 5) * 0.3, shots: 0, side: id % 2 ? 1 : -1, stuck: 0, plan: '', phase: 0, pitch: 0, beam: null, stride: 0, lost: 0, name: '', grow: 1, chill: 0, frozen: 0, slow: 0 }; };
 /** Mortar's heart: in the middle of the chest, a little in front. */
 export const heart = (f: Foe) => ({ x: f.x - Math.sin(f.yaw) * 1.5, y: f.y + 3.1, z: f.z - Math.cos(f.yaw) * 1.5 });
 /** Where a straight line first touches a foe: how far, and whether it is the weak spot. */
@@ -41,7 +40,7 @@ export function think(f: Foe, g: Game, dt: number) {
     turn(f, to, dt * (f.kind === 'husk' ? 5 : 3)); if (f.kind === 'seer') f.vy *= 0.9;
     if (f.left <= 0) { f.mood = 'act'; f.shots = f.kind === 'husk' ? 3 : 1; f.left = f.kind === 'nib' ? 0.45 : f.kind === 'brute' ? 0.5 : 0.1; if (f.kind === 'nib') { const n = Math.max(d, 0.5); f.vx = dx / n * 10; f.vz = dz / n * 10; f.vy = 4.6; f.ground = false; } }
   } else if (f.mood === 'act') {
-    if (f.kind === 'nib') { if (f.shots && Math.hypot(p.x - f.x, p.z - f.z) < 0.95 && Math.abs(p.y + 0.6 - f.y) < 1.5) { f.shots = 0; g.hurt(s.dmg * g.harsh, f.x, f.z); g.say({ t: 'bite', foe: f }); } }
+    if (f.kind === 'nib') { if (f.shots && Math.hypot(p.x - f.x, p.z - f.z) < 0.6 + f.r && Math.abs(p.y + 0.6 - f.y) < 1.5 * f.grow) { f.shots = 0; g.hurt(s.dmg * g.harsh, f.x, f.z); g.say({ t: 'bite', foe: f }); } }
     else if (f.shots && f.kind === 'husk' && f.left <= 0) { f.shots--; f.left = f.shots ? 0.13 : 0.25; const n = Math.hypot(dx, dy, dz), t = n / 27 * 0.55, m = 0.045; aimed(f, g, 'laser', dx + p.vx * t, dy, dz + p.vz * t, 27, s.dmg, m); }
     else if (f.shots && f.kind === 'seer') { f.shots = 0; aimed(f, g, 'orb', dx, dy, dz, 9.5, s.dmg, 0); }
     else if (f.shots && f.kind === 'brute') { f.shots = 0; if (d < 4.2) { g.quake(f.x, f.y, f.z, 6, s.dmg * 0.8); } else lob(f, g, p.x + p.vx * 0.45, p.y, p.z + p.vz * 0.45, 0.4, 2.3, 1.3, s.dmg); }
@@ -51,15 +50,15 @@ export function think(f: Foe, g: Game, dt: number) {
   for (const o of g.foes) if (o !== f) { const ox = f.x - o.x, oz = f.z - o.z, n = Math.hypot(ox, oz), room = f.r + o.r + 0.35; if (n < room && Math.abs(o.y - f.y) < 1.5) { wx += ox / Math.max(n, 0.05) * (1 - n / room) * 1.6; wz += oz / Math.max(n, 0.05) * (1 - n / room) * 1.6; } }
   const grip = Math.min(1, dt * (f.ground || f.kind === 'seer' ? 9 : 0.6)); if (f.mood === 'move' || f.ground || f.kind === 'seer') { f.vx += (wx * speed - f.vx) * grip; f.vz += (wz * speed - f.vz) * grip; }
   const x = f.x, z = f.z; v.move(f, dt, f.kind === 'seer' ? 0 : 22); const went = Math.hypot(f.x - x, f.z - z); f.stride += went; f.stuck = Math.hypot(wx, wz) > 0.3 && went < speed * dt * 0.25 ? f.stuck + dt : Math.max(0, f.stuck - dt * 2);
-  if (f.stuck > 0.35 && f.ground && f.kind !== 'seer') { f.vy = 7.6; f.ground = false; f.stuck = -0.4; } if (f.y < -6) f.hp = 0;
+  if (f.stuck > 0.35 && f.ground && f.kind !== 'seer') { f.vy = 7.6; f.ground = false; f.stuck = -0.4; } if (f.y < g.realm.low + 2) f.hp = 0;
 }
-function aimed(f: Foe, g: Game, look: 'laser' | 'orb', dx: number, dy: number, dz: number, speed: number, dmg: number, miss: number) { const n = Math.hypot(dx, dy, dz) || 1, y = f.y + f.h * 0.75, e = () => (g.rand() - 0.5) * 2 * miss; g.bolts.push({ id: g.ids++, mine: false, look, colour: look === 'orb' ? 0xd45bff : RED, x: f.x + dx / n * (f.r + 0.2), y, z: f.z + dz / n * (f.r + 0.2), vx: (dx / n + e()) * speed, vy: (dy / n + e()) * speed, vz: (dz / n + e()) * speed, dmg: dmg * g.harsh, head: 1, splash: 0, breaks: 0, life: look === 'orb' ? 4.5 : 3, born: g.time, gravity: 0, size: look === 'orb' ? 0.3 : 0.07 }); g.say({ t: 'shoot', foe: f }); }
+function aimed(f: Foe, g: Game, look: 'laser' | 'orb', dx: number, dy: number, dz: number, speed: number, dmg: number, miss: number) { const n = Math.hypot(dx, dy, dz) || 1, y = f.y + f.h * 0.75, e = () => (g.rand() - 0.5) * 2 * miss; g.bolts.push({ id: g.ids++, mine: false, look, colour: look === 'orb' ? 0xd45bff : RED, x: f.x + dx / n * (f.r + 0.2), y, z: f.z + dz / n * (f.r + 0.2), vx: (dx / n + e()) * speed, vy: (dy / n + e()) * speed, vz: (dz / n + e()) * speed, dmg: dmg * g.harsh * (1 + (f.grow - 1) * 0.4), head: 1, splash: 0, breaks: 0, life: look === 'orb' ? 4.5 : 3, born: g.time, gravity: 0, size: look === 'orb' ? 0.3 : 0.07 }); g.say({ t: 'shoot', foe: f }); }
 /** A stone thrown so that it comes down on a spot. */
 function lob(f: Foe, g: Game, x: number, y: number, z: number, size: number, splash: number, breaks: number, dmg: number) { const sy = f.y + f.h * 0.95, d = Math.hypot(x - f.x, z - f.z), G = 16, t = Math.max(0.65, d / 17); g.bolts.push({ id: g.ids++, mine: false, look: 'rock', colour: 0x5e5870, x: f.x, y: sy, z: f.z, vx: (x - f.x) / t, vz: (z - f.z) / t, vy: (y - sy) / t + G * t / 2, dmg: dmg * g.harsh, head: 1, splash, breaks, life: 6, born: g.time, gravity: G, size }); g.say({ t: 'shoot', foe: f }); }
 
 /** The golem. Three attacks he takes in turn, and from two thirds of his health he calls for help. */
 function mortar(f: Foe, g: Game, dt: number, d: number, to: number) {
-  const s = SORTS.mortar, p = g.player, v = g.voxels, home = ISLANDS[3], k = f.hp / f.max, fast = k < 0.33 ? 1.35 : k < 0.66 ? 1.15 : 1; let wx = 0, wz = 0; f.beam = null;
+  const s = SORTS.mortar, p = g.player, v = g.voxels, home = g.realm.islands[3], k = f.hp / f.max, fast = k < 0.33 ? 1.35 : k < 0.66 ? 1.15 : 1; let wx = 0, wz = 0; f.beam = null;
   if (f.mood === 'move') {
     turn(f, to, dt * 2.2); if (d > 9) { wx = (p.x - f.x) / d; wz = (p.z - f.z) / d; }
     const call = (k < 0.66 && f.phase === 0) || (k < 0.33 && f.phase === 1);
