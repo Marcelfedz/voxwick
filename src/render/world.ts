@@ -48,7 +48,7 @@ void main(){ vec3 d = normalize(vDir); float y = d.y; vec3 c = mix(uA, uB, smoot
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }` })); this.sky.renderOrder = -2; s.add(this.sky);
-    this.clouds = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), this.distant(true, 0.32), 170); this.clouds.frustumCulled = false; s.add(this.clouds); this.dress('sunbreak');
+    this.clouds = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), this.distant(true, 0.32), 170); this.clouds.frustumCulled = false; s.add(this.clouds); this.dress('sunbreak');
   }
   private distant(fog = true, lift = 0) { const m = new THREE.MeshLambertMaterial({ fog, vertexColors: !lift }); m.onBeforeCompile = (p) => { Object.assign(p.uniforms, { uHue: hue.sky, uWaves: hue.waves, uTime: hue.time }); p.fragmentShader = p.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uHue;${GREY}`).replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = drain(diffuseColor.rgb, uHue);').replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += diffuseColor.rgb * ${lift.toFixed(2)};`); }; m.customProgramCacheKey = () => 'far' + lift; return m; }
   /** Light, sky and what is far away, for one world. */
@@ -88,6 +88,7 @@ void main(){ vec2 p = vP.xz * 0.22; float a = sin(p.x + sin(p.y * 0.7 + uTime * 
   use(v: Voxels) { this.voxels = v; for (let i = 0; i < (SX / CHUNK) * (SZ / CHUNK); i++) v.dirty.add(i); }
   update(cam: THREE.Camera, time: number, k: number) {
     const d = this.mood; hue.time.value = time; hue.sky.value = k; this.sky.position.copy(cam.position); this.fog.color.copy(this.cold).lerp(this.warm, k); this.hemi.intensity = d.fill + 0.2 * (1 - k); this.sun.intensity = d.bright * (0.58 + k * 0.42);
+    /** Nobody can tell one blade from another sixty metres away. */ for (const [c, [, g]] of this.chunks) { const x = (c % (SX / CHUNK) + 0.5) * CHUNK - cam.position.x, z = (Math.floor(c / (SX / CHUNK)) + 0.5) * CHUNK - cam.position.z; g.visible = !!g.geometry.index && Math.hypot(x, z) < 62; }
     const t = this.sun.target.position, q = 88 / 2048 * 8; t.set(Math.round(cam.position.x / q) * q, 14, Math.round(cam.position.z / q) * q); this.sun.position.copy(t).addScaledVector(SUN, 100);
     const m = new THREE.Matrix4(); for (let i = 0; i < 170; i++) { const g = Math.floor(i / 10), n = (a: number) => noise(g * 7.3 + a, a * 3.1, 21), low = g % 3 !== 0, e = i % 10, s = 1 - Math.abs(e - 4.5) / 6.5, w = (5 + noise(i, 3, 4) * 7) * s, x = ((n(1) * 460 + time * (low ? 0.8 : 1.6)) % 460) - 180 + (e - 4.5) * 5.2, z = n(2) * 420 - 130 + (noise(i, 5, 8) - 0.5) * 11; m.makeScale(w * 1.25, w * 0.62, w).setPosition(x, (low && !d.sea ? -26 - n(3) * 14 : 74 + n(3) * 22) + w * 0.3, z); this.clouds.setMatrixAt(i, m); } this.clouds.instanceMatrix.needsUpdate = true;
   }

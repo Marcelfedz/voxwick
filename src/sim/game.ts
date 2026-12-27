@@ -1,7 +1,7 @@
 /** The whole game without pictures. One call to `step` is a sixtieth of a second; what happened comes out in `events`. */
 import { CHARGE, GUNS, magazine, MANA, newArms, ORDER, spread, type Hand } from './arms.ts';
 import { AIR, BLOSSOM, ICE, LAVA, LEAF, SPARK, WATER } from './blocks.ts';
-import { makeFoe, SORTS, strike, think, type Foe, type Kind } from './foe.ts';
+import { makeFoe, SONG, SORTS, strike, think, type Foe, type Kind } from './foe.ts';
 import { Nav } from './nav.ts';
 import { need, PERKS, type Perk } from './perks.ts';
 import { newPlayer, walk, type Input, type Moved, type Player } from './player.ts';
@@ -13,7 +13,7 @@ import { Story, type Past } from './story.ts';
 import { Survival } from './survival.ts';
 import type { Broken, Voxels } from './voxels.ts';
 /** Guardians cannot be frozen or thrown. */
-export const BOSSES = new Set<Kind>(['mortar']);
+export const BOSSES = new Set<Kind>(['mortar', 'tidewright']);
 export const DT = 1 / 60, WALL_REST = 9, WALL_LIFE = 8, NOVA_FULL = 900;
 export interface Bolt { id: number; mine: boolean; /** Which spell, and whether it is the big one. */ spell?: Spell; big?: boolean; look: 'ember' | 'fireball' | 'laser' | 'rock' | 'orb'; colour: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; dmg: number; head: number; splash: number; breaks: number; life: number; born: number; gravity: number; size: number }
 /** What Wick keeps from one world to the next. */
@@ -72,6 +72,7 @@ export class Game {
     this.hold(i); this.powers(i); this.fly();
     if (this.foes.length && this.time > this.navAt) { this.navAt = this.time + 0.3; if (p.ground || !this.nav.dist(p.x, p.y, p.z)) this.nav.fill(this.voxels, p.x, p.y, p.z); }
     for (const f of [...this.foes]) { if (f.hp <= 0) continue; if (f.frozen > this.time) { f.vx = f.vz = 0; f.beam = null; this.voxels.move(f, DT, 22); if (f.y < this.realm.low + 2) f.hp = 0; continue; } f.chill = Math.max(0, f.chill - DT * 0.5); think(f, this, f.slow > this.time ? DT * 0.55 : DT); }
+    for (const f of this.foes) if (BOSSES.has(f.kind) && !f.under && p.y < f.y + f.h && p.y + p.h > f.y) { const dx = p.x - f.x, dz = p.z - f.z, d = Math.hypot(dx, dz) || 0.01, room = f.r + 0.7; if (d < room) { const x = f.x + dx / d * room, z = f.z + dz / d * room; if (this.voxels.free(x, p.y, z, p.r, p.h)) { p.x = x; p.z = z; } p.vx += dx / d * 3; p.vz += dz / d * 3; } } // nobody stands inside a guardian
     this.ground();
     for (const q of this.quakes) { q.r += 11 * DT; const d = Math.hypot(p.x - q.x, p.z - q.z); if (!q.hit && Math.abs(d - q.r) < 0.5 && p.y - q.y < 0.7 && p.y - q.y > -1.5) { q.hit = true; this.hurt(q.dmg, q.x, q.z); p.vy = 6; p.ground = false; } } this.quakes = this.quakes.filter((q) => q.r < q.most);
     for (const f of this.foes) if (f.burn > 0) { const q = Math.min(f.burn, 14 * DT); f.burn -= q; this.wound(f, q, false, f.x, f.y + f.h / 2, f.z, true); }
@@ -97,7 +98,7 @@ export class Game {
     if ((i.reload && a.ammo[a.hand] < magazine(a.hand, this.mods.mag)) || (a.ammo[a.hand] <= 0 && !a.next)) { a.reload = g.reload / this.mods.reload; this.say({ t: 'reload' }); return; }
     if (!i.fire || a.next || (!g.auto && was) || a.ammo[a.hand] <= 0) return;
     a.ammo[a.hand]--; a.next = g.every; const wide = spread(a, Math.hypot(p.vx, p.vz)); a.heat = Math.min(1, a.heat + (g.auto ? 0.13 : 0.4));
-    if (g.speed) this.shoot('laser', g.dmg * this.mods.gun, g.speed, 0, 0, 0, wide); else this.beam(g.dmg * this.mods.gun, wide);
+    if (a.hand === 'drum') { for (let k = 0; k < 9; k++) this.shoot('laser', g.dmg * this.mods.gun, g.speed, 0, 0, 0, wide).life = 0.55; if (!p.ground) { const d = this.look(); p.vx -= d.x * 4; p.vy = Math.max(p.vy, -d.y * 9); p.vz -= d.z * 4; } } else if (g.speed) this.shoot('laser', g.dmg * this.mods.gun, g.speed, 0, 0, 0, wide); else this.beam(g.dmg * this.mods.gun, wide);
     this.say({ t: 'fire', hand: a.hand });
   }
   private aim(wide: number) { const d = this.look(), t = this.rand() * Math.PI * 2, r = Math.sqrt(this.rand()) * wide, s = Math.sin(this.player.yaw), c = Math.cos(this.player.yaw); d.x += c * Math.cos(t) * r; d.z += -s * Math.cos(t) * r; d.y += Math.sin(t) * r; const n = Math.hypot(d.x, d.y, d.z); return { x: d.x / n, y: d.y / n, z: d.z / n }; }
@@ -167,7 +168,7 @@ export class Game {
 
   // ---- harm
   wound(f: Foe, dmg: number, head: boolean, x: number, y: number, z: number, quiet = false) {
-    if (f.hp <= 0) return; if (f.frozen > this.time && !quiet) dmg *= 1.5; if (f.kind === 'mortar') { if (f.mood === 'rise') return; if (!head) dmg *= 0.55; } f.hp -= dmg; if (!quiet) { f.hurtAt = this.time; this.say({ t: 'hit', foe: f, dmg, head, x, y, z }); if (this.mods.burn && this.arms.hand === 'ember' && this.arms.spell === 'ember') f.burn = this.mods.burn; }
+    if (f.hp <= 0) return; if (f.frozen > this.time && !quiet) dmg *= 1.5; if (BOSSES.has(f.kind)) { if (f.mood === 'rise' || f.under) return; if (!head) dmg *= 0.55; } if (f.kind !== 'chime' && this.foes.some((o) => o.kind === 'chime' && o.hp > 0 && o.frozen <= this.time && Math.hypot(o.x - f.x, o.z - f.z) < SONG)) { dmg *= 0.35; f.sung = this.time; } f.hp -= dmg; if (!quiet) { f.hurtAt = this.time; this.say({ t: 'hit', foe: f, dmg, head, x, y, z }); if (this.mods.burn && this.arms.hand === 'ember' && this.arms.spell === 'ember') f.burn = this.mods.burn; }
     const was = this.nova; this.nova = Math.min(NOVA_FULL, this.nova + Math.min(dmg, dmg + f.hp) * (1 + this.mods.nova)); if (was < NOVA_FULL && this.nova >= NOVA_FULL) this.say({ t: 'novaready' });
     if (f.hp > 0) return; f.hp = 0; this.say({ t: 'kill', foe: f, head }); this.kills++; this.gain(SORTS[f.kind].xp); this.survival?.scored(this, SORTS[f.kind].xp); if (this.rand() < (f.kind === 'brute' ? 1 : f.kind === 'nib' ? 0.16 : 0.32)) { this.hearts.push({ x: f.x, y: f.y + 0.6, z: f.z, vy: 5, until: this.time + 14 }); this.say({ t: 'heart', taken: false }); } this.player.hp = Math.min(this.player.max, this.player.hp + this.mods.leech);
     if (this.mods.pop && head) this.boom(f.x, f.y + f.h * 0.7, f.z, this.mods.pop, 4, 0, 0xffc23d, true, f);

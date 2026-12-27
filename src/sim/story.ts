@@ -13,6 +13,7 @@ export interface Task { job: Job; spots: Spot[]; got: boolean[]; /** When it run
 /** What the G key would do here. */
 export interface Offer { t: 'beacon' | 'folk' | 'chest'; id: string; label: string; x: number; y: number; z: number }
 
+const AIRY = (k: Kind) => k === 'seer' || k === 'chime';
 export class Story {
   realm: Realm; past: Past; zone = 0; lit = 0; charge = 0; lighting = false; clock = 0; band = 0; entered = -1; lines: { line: Line; until: number }[] = []; building: Spot[] = []; falls = 0; won = false; wonAt = 0; boss = 0; bossDone = false; seconds = 0;
   prisms: Set<number>; chests: Set<string>; woken: Set<string>; jobs: Set<string>; tasks: Task[] = []; near: Offer | null = null; hold = 0; ambush = ''; private told = new Set<string>(); private half = false; private tight = false;
@@ -69,7 +70,7 @@ export class Story {
     if (this.ambush && this.tight && !g.foes.some((f) => f.name === 'ambush')) { const c = r.chests.find((q) => q.id === this.ambush)!; this.ambush = ''; this.tight = false; this.open(g, c); }
     for (const t of [...this.tasks]) this.work(g, t);
   }
-  private ring(g: Game, c: Chest) { const who: Kind[] = ['husk', 'nib', 'nib', 'husk', 'seer', ...(this.zone > 1 ? ['brute' as const] : [])]; this.tight = true; for (const k of who) { const q = g.openSpot(c.x, c.z, Math.floor(c.y), 5, 14, k === 'brute' ? 1 : 0.5, 5); if (q) g.spawn(k, q.x, k === 'seer' ? q.y + 4 : q.y, q.z).name = 'ambush'; } }
+  private ring(g: Game, c: Chest) { const who: Kind[] = ['husk', 'nib', 'nib', 'husk', 'seer', ...(this.zone > 1 ? ['brute' as const] : [])]; this.tight = true; for (const k of who) { const q = g.openSpot(c.x, c.z, Math.floor(c.y), 5, 14, k === 'brute' ? 1 : 0.5, 5); if (q) g.spawn(k, q.x, AIRY(k) ? q.y + 4 : q.y, q.z).name = 'ambush'; } }
   private open(g: Game, c: Chest) { this.chests.add(c.id); g.say({ t: 'chest', x: c.x, y: c.y, z: c.z, name: c.name, prize: c.prize }); g.gain(40); this.pay(g, c.prize); }
   private pay(g: Game, prize: Prize) { g.win(prize); g.say({ t: 'save' }); }
   private wake(g: Game, f: Folk) { const first = !this.woken.has(f.id); this.woken.add(f.id); if (first) { g.say({ t: 'wake', x: f.x, y: f.y, z: f.z, name: f.name }); g.gain(25); } this.speak(f.name, first ? f.says : f.says.slice(-1)); if (f.job && !this.jobs.has(f.job)) this.accept(g, this.realm.jobs.find((j) => j.id === f.job)!); g.say({ t: 'save' }); }
@@ -92,9 +93,9 @@ export class Story {
 
   // ---- beacons
   private guards(g: Game) { for (const [k, x, z] of this.realm.guards[this.zone]) this.put(g, k, x + 0.5, z + 0.5); }
-  put(g: Game, k: Kind, x: number, z: number): Foe | null { const y = g.voxels.floor(x, this.isle.y + 5, z); return y > 0 ? g.spawn(k, x, k === 'seer' ? y + 4 : y, z) : null; }
+  put(g: Game, k: Kind, x: number, z: number): Foe | null { const y = g.voxels.floor(x, this.isle.y + 5, z); return y > 0 ? g.spawn(k, x, AIRY(k) ? y + 4 : y, z) : null; }
   /** Newcomers rise in a ring round the beacon, on open ground and never next to Wick. */
-  send(g: Game, who: Partial<Record<Kind, number>>, cx: number, cz: number, r0 = 9, r1 = 16) { for (const [k, n] of Object.entries(who) as [Kind, number][]) for (let i = 0; i < n; i++) { const q = g.openSpot(cx, cz, this.isle.y, r0, r1, k === 'brute' ? 1 : 0.5, 6); if (q) g.spawn(k, q.x, k === 'seer' ? q.y + 4 : q.y, q.z); } }
+  send(g: Game, who: Partial<Record<Kind, number>>, cx: number, cz: number, r0 = 9, r1 = 16) { for (const [k, n] of Object.entries(who) as [Kind, number][]) for (let i = 0; i < n; i++) { const q = g.openSpot(cx, cz, this.isle.y, r0, r1, k === 'brute' ? 1 : 0.5, 6); if (q) g.spawn(k, q.x, AIRY(k) ? q.y + 4 : q.y, q.z); } }
   light(g: Game) {
     const n = this.zone, isle = this.realm.islands[n], end = n === this.last, gift = this.realm.gifts[n]; g.say({ t: 'lit', n, x: isle.beacon.x + 0.5, y: isle.y, z: isle.beacon.z + 0.5 }); this.lit++; this.zone++; this.lighting = false; this.charge = 0; g.player.hp = g.player.max; g.spare = g.mods.revive;
     this.clear(g); if (!end) this.building.push(...bridgeBlocks(this.realm.bridges[n])); if (gift) g.learn(gift);
