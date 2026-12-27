@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { ICE, LAVA } from '../src/sim/blocks.ts';
+import { Game } from '../src/sim/game.ts';
+import { idle, type Input } from '../src/sim/player.ts';
+import { RELICS } from '../src/sim/relics.ts';
+import type { Spell } from '../src/sim/spells.ts';
+const fresh = (s: Spell) => { const g = new Game(); g.voxels.box(36, 14, 156, 60, 26, 182, 0); Object.assign(g.player, { x: 48.5, y: 14, z: 178.5 }); g.study(s); return g; };
+const run = (g: Game, i: Partial<Input>, n: number) => { for (let k = 0; k < n; k++) g.step({ ...idle(), ...i, swap: k ? 0 : i.swap ?? 0 }); };
+test('pressing 1 again goes through the spells one knows', () => { const g = fresh('volt'); assert.equal(g.arms.spell, 'volt'); run(g, { swap: 1 }, 1); assert.equal(g.arms.spell, 'ember'); run(g, { swap: 1 }, 1); assert.equal(g.arms.spell, 'volt'); });
+test('volt jumps to the ones beside', () => { const g = fresh('volt'), a = g.spawn('dummy', 48.5, 14, 170.5), b = g.spawn('dummy', 51.5, 14, 170.5), c = g.spawn('dummy', 45.5, 14, 168.5); run(g, { fire: true }, 30); assert.ok(a.hp < 100 && b.hp < 100 && c.hp < 100); assert.ok(a.hp < b.hp); });
+test('its big cast strikes a circle', () => { const g = fresh('volt'), a = g.spawn('dummy', 48.5, 14, 166.5), b = g.spawn('dummy', 50.5, 14, 166.5); run(g, { alt: true }, 60); run(g, {}, 30); assert.ok(a.hp < 50 && b.hp < 60, `${a.hp} ${b.hp}`); });
+test('four hits of rime freeze, and frozen things take more', () => { const g = fresh('rime'), f = g.spawn('dummy', 48.5, 14, 172.5); f.hp = f.max = 1000; run(g, { fire: true }, 75); assert.ok(f.frozen > g.time); const was = f.hp; g.wound(f, 100, false, 0, 0, 0); assert.equal(Math.round(was - f.hp), 150); });
+test('its big cast turns lava into ice one can stand on', () => { const g = fresh('rime'); g.voxels.box(44, 13, 164, 53, 13, 174, LAVA); g.player.pitch = -0.2; run(g, { alt: true }, 60); run(g, {}, 90); assert.ok(g.voxels.data.includes(ICE)); });
+test('thorn finds someone who is not in the way', () => { const g = fresh('thorn'), f = g.spawn('dummy', 53.5, 14, 164.5); run(g, { fire: true }, 90); assert.ok(f.hp < 100); });
+test('a garden heals Wick', () => { const g = fresh('thorn'); g.player.hp = 70; g.player.pitch = -1.4; g.player.hurtAt = 0; run(g, { alt: true }, 60); run(g, {}, 160); assert.equal(g.gardens.length, 1); assert.ok(g.player.hp > 80, String(g.player.hp)); });
+test('every treasure changes a rule, and the clockwork heart works once', () => { for (const r of RELICS) { const g = new Game(), a = JSON.stringify(g.mods); g.win({ relic: r.id }); assert.notEqual(JSON.stringify(g.mods), a, r.id); g.win({ relic: r.id }); assert.equal(g.relics.length, 1); } const g = new Game(); g.win({ relic: 'heartwork' }); g.hurt(500, 0, 0); assert.ok(!g.down && g.player.hp === 50); g.hurt(500, 0, 0); assert.ok(g.down); });
+test('the kite tail makes for a slow way down', () => { const fall = (kite: boolean) => { const g = fresh('ember'); if (kite) g.win({ relic: 'kite' }); g.player.y = 25; g.player.ground = false; let n = 0; while (!g.player.ground && n++ < 900) run(g, { jump: n > 1 }, 1); return n; }; assert.ok(fall(true) > fall(false) * 1.5); });

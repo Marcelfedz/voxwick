@@ -1,65 +1,20 @@
 /** World 1, Sunbreak: garden, market, foundry and the golem's court, each on its own floating island. North is -z. */
-import { AIR, BLOSSOM, CLOTH, CORE, CRYSTAL, DIRT, GRASS, LAMP, LAVA, LEAF, LIGHT, LOG, METAL, PAD, PANEL, PATH, PLANK, ROOF, RUST, SAND, SHRINE, STONE, TIMBER } from './blocks.ts';
-import { SX, SY, SZ, Voxels } from './voxels.ts';
+import { BLOSSOM, CLOTH, CRYSTAL, DIRT, GRASS, LAMP, LAVA, LEAF, LOG, METAL, PANEL, PATH, PLANK, ROOF, RUST, SAND, STONE } from './blocks.ts';
+import { hash, house, inland, island, noise, path, shrine, tree } from './build.ts';
+import { layPads, say, type Island, type Pad, type Realm } from './realm.ts';
+import { Voxels } from './voxels.ts';
 
-export interface Island { name: string; x: number; z: number; rx: number; rz: number; y: number; beacon: { x: number; z: number } }
-export const ISLANDS: Island[] = [
+const ISLANDS: Island[] = [
   { name: 'The Garden', x: 48, z: 168, rx: 21, rz: 18, y: 14, beacon: { x: 48, z: 159 } },
   { name: 'The Market', x: 48, z: 118, rx: 35, rz: 24, y: 14, beacon: { x: 48, z: 103 } },
   { name: 'The Foundry', x: 48, z: 71, rx: 30, rz: 17, y: 18, beacon: { x: 48, z: 61 } },
   { name: "Mortar's Court", x: 48, z: 26, rx: 25, rz: 21, y: 18, beacon: { x: 48, z: 10 } },
 ];
-export const START = { x: 48.5, y: 14, z: 179.5, yaw: 0 };
-/** Bridges appear, block by block, when the beacon before them is lit. */
-export const BRIDGES = [{ x: 48, z0: 151, z1: 141, y0: 14, y1: 14 }, { x: 48, z0: 95, z1: 87, y0: 14, y1: 18 }, { x: 48, z0: 55, z1: 46, y0: 18, y1: 18 }];
-/** A pad throws whoever steps on it with this speed. */
-export interface Pad { x: number; z: number; y: number; vx: number; vy: number; vz: number }
-export const PADS: Pad[] = [
+const PADS: Pad[] = [
   { x: 27, z: 126, y: 14, vx: 0, vy: 18, vz: -6 }, { x: 70, z: 112, y: 14, vx: 0, vy: 17.5, vz: 4 }, { x: 80, z: 118, y: 14, vx: 5.5, vy: 17, vz: 0 },
   { x: 22, z: 71, y: 18, vx: 5, vy: 18.6, vz: 0 }, { x: 74, z: 71, y: 18, vx: -5, vy: 18.6, vz: 0 }, { x: 28, z: 26, y: 18, vx: 4, vy: 18, vz: 0 }, { x: 68, z: 26, y: 18, vx: -4, vy: 18, vz: 0 },
 ];
-/** Hidden prisms, one per island and two off the path. */
-export const PRISMS = [{ x: 48.5, y: 21.9, z: 182.9 }, { x: 91.5, y: 14.9, z: 118.5 }, { x: 24.5, y: 24.9, z: 115.5 }, { x: 48.5, y: 28.9, z: 71.5 }, { x: 48.5, y: 24.9, z: 38.5 }];
-
-const hash = (x: number, z: number, s = 0) => { let h = Math.imul(x * 374761393 + z * 668265263 + s * 974711, 1274126177); h ^= h >>> 15; return ((h * 2246822519) >>> 0) / 4294967296; };
-/** Smooth noise, 0 to 1. */
-export function noise(x: number, z: number, s = 0) { const i = Math.floor(x), k = Math.floor(z), f = (t: number) => t * t * (3 - 2 * t), u = f(x - i), v = f(z - k), a = hash(i, k, s), b = hash(i + 1, k, s), c = hash(i, k + 1, s), d = hash(i + 1, k + 1, s); return (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v; }
-
-/** How far inside the island's edge a column is: 1 in the middle, 0 at the rim. */
-const inland = (i: Island, x: number, z: number) => 1 - Math.hypot((x - i.x) / i.rx, (z - i.z) / i.rz) - (noise(x / 5, z / 5, 3) - 0.5) * 0.22;
-
-function island(v: Voxels, i: Island, top: number, under: number) {
-  for (let x = i.x - i.rx - 4; x <= i.x + i.rx + 4; x++) for (let z = i.z - i.rz - 4; z <= i.z + i.rz + 4; z++) {
-    const t = inland(i, x, z); if (t <= 0) continue;
-    const deep = Math.min(i.y - 1, 3 + Math.floor(t * 9 + noise(x / 3, z / 3, 7) * 4));
-    for (let d = 1; d <= deep; d++) v.set(x, i.y - d, z, d === 1 ? top : d < 3 ? under : d === 3 ? CORE : hash(x, z, d) > 0.985 ? CRYSTAL : STONE);
-  }
-}
-function tree(v: Voxels, x: number, z: number, y: number, tall: number, leaf: number) {
-  for (let j = 0; j < tall; j++) v.set(x, y + j, z, LOG);
-  for (let a = -3; a <= 3; a++) for (let b = -2; b <= 2; b++) for (let c = -3; c <= 3; c++) if (Math.hypot(a, b * 1.35, c) < 2.75 + hash(x + a, z + c, b) * 0.6 && !v.get(x + a, y + tall + b, z + c)) v.set(x + a, y + tall + b, z + c, leaf);
-}
-function house(v: Voxels, x: number, z: number, y: number, w: number, d: number, h: number, wall: number, door: 'n' | 's' | 'e' | 'w') {
-  const x1 = x + w - 1, z1 = z + d - 1, mx = (x + x1) >> 1, mz = (z + z1) >> 1;
-  v.box(x, y, z, x1, y + h - 1, z1, wall); v.box(x + 1, y, z + 1, x1 - 1, y + h - 1, z1 - 1, AIR);
-  for (const [a, b] of [[x, z], [x1, z], [x, z1], [x1, z1]]) v.box(a, y, b, a, y + h - 1, b, TIMBER);
-  for (const [a, b] of [[mx, z], [mx, z1]]) v.box(a, y + 2, b, a + 1, y + 2, b, AIR);
-  for (const a of [x, x1]) v.box(a, y + 2, mz, a, y + 2, mz + 1, AIR);
-  const [a, b] = door === 'n' ? [mx, z] : door === 's' ? [mx, z1] : door === 'w' ? [x, mz] : [x1, mz];
-  v.box(a, y, b, a + (door === 'n' || door === 's' ? 1 : 0), y + 2, b + (door === 'e' || door === 'w' ? 1 : 0), AIR);
-  // a pitched roof along the longer side; the eye sees slopes, the feet climb steps
-  const long = w >= d, a0 = (long ? z : x) - 1, a1 = (long ? z1 : x1) + 1; v.box(x, y + h, z, x1, y + h, z1, PLANK);
-  for (let c = a0; c <= a1; c++) { const up = Math.min(c - a0, a1 - c); for (let j = 0; j < up; j++) if (c > a0 && c < a1) long ? v.box(x, y + h + j, c, x1, y + h + j, c, j ? wall : PLANK) : v.box(c, y + h + j, z, c, y + h + j, z1, j ? wall : PLANK); for (let j = Math.max(0, up - 1); j <= up; j++) long ? v.box(x - 1, y + h + j, c, x1 + 1, y + h + j, c, ROOF) : v.box(c, y + h + j, z - 1, c, y + h + j, z1 + 1, ROOF); }
-  v.set(mx, y + h - 1, mz, LAMP);
-}
-/** A low square of steps with room for the beacon in the middle. */
-function shrine(v: Voxels, i: Island) {
-  const { x, z } = i.beacon; v.box(x - 3, i.y - 1, z - 3, x + 3, i.y - 1, z + 3, SHRINE); v.box(x - 3, i.y, z - 3, x + 3, i.y + 4, z + 3, AIR); v.box(x - 1, i.y, z - 1, x + 1, i.y, z + 1, SHRINE);
-  for (const [a, b] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) { v.box(x + a, i.y, z + b, x + a, i.y + 2, z + b, SHRINE); v.set(x + a, i.y + 3, z + b, LAMP); }
-}
-const path = (v: Voxels, y: number, x0: number, z0: number, x1: number, z1: number, wide: number) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(z1 - z0)); for (let t = 0; t <= n; t++) { const x = Math.round(x0 + (x1 - x0) * t / n), z = Math.round(z0 + (z1 - z0) * t / n); for (let a = -wide; a <= wide; a++) for (let b = -wide; b <= wide; b++) if (v.get(x + a, y - 1, z + b) === GRASS && hash(x + a, z + b, 5) > 0.14) v.set(x + a, y - 1, z + b, PATH); } };
-
-export function buildSunbreak() {
+function buildSunbreak() {
   const v = new Voxels(), [garden, market, foundry, court] = ISLANDS;
   // ---- the garden: a hill on each side, blossom trees and the arch Wick arrives through
   island(v, garden, GRASS, DIRT);
@@ -93,14 +48,55 @@ export function buildSunbreak() {
   for (let x = 24; x < 74; x++) for (let z = 6; z < 47; z++) { const r = Math.hypot(x - 48, z - 26); if (v.get(x, 17, z) === SAND && (Math.floor(r) % 6 === 0)) v.set(x, 17, z, PATH); }
   for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2, x = Math.round(48 + Math.cos(a) * 17), z = Math.round(26 + Math.sin(a) * 14), t = 3 + Math.floor(hash(x, z) * 5); v.box(x, 18, z, x + 1, 17 + t, z + 1, SAND); if (t > 5) v.box(x - 1, 18 + t, z - 1, x + 2, 18 + t, z + 2, SAND); }
   v.box(45, 23, 37, 51, 23, 39, SAND); v.box(45, 18, 38, 45, 22, 38, SAND); v.box(51, 18, 38, 51, 22, 38, SAND); v.box(42, 18, 38, 43, 19, 39, SAND); v.box(44, 18, 37, 44, 21, 39, SAND); shrine(v, court);
-  for (const p of PADS) { v.box(p.x - 1, p.y - 1, p.z - 1, p.x + 1, p.y - 1, p.z + 1, PAD); v.box(p.x - 1, p.y, p.z - 1, p.x + 1, p.y + 9, p.z + 1, AIR); }
-  for (let z = 0; z < SZ; z += 16) for (let x = 0; x < SX; x += 16) v.dirty.add((z / 16) * (SX / 16) + x / 16);
+  layPads(v, PADS);
   return v;
 }
-/** The blocks of a bridge in the order they appear. */
-export function bridgeBlocks(n: number) {
-  const b = BRIDGES[n], out: { x: number; y: number; z: number }[] = [];
-  for (let z = b.z0 + 3; z >= b.z1 - 3; z--) { const t = Math.min(1, Math.max(0, (b.z0 - z) / (b.z0 - b.z1))), y = Math.round(b.y0 + (b.y1 - b.y0) * t) - 1; for (let x = b.x - 2; x <= b.x + 2; x++) if (y < SY) out.push({ x, y, z }); }
-  return out;
-}
-export const BRIDGE_BLOCK = LIGHT;
+
+export const SUNBREAK: Realm = {
+  id: 'sunbreak', number: 1, name: 'Sunbreak', place: 'Gardens, a market and a foundry on floating islands',
+  intro: ['The Stack was one world: thousands of islands, built by two schools that loved each other. The Wands dreamed the blocks. The Engines held them up. Every island had a beacon, and its light gave things their colour.', 'Then the Hush came. First the colour goes, then the sound, then the blocks.', 'You are a Wick, an apprentice lamplighter. The last one. Sunbreak is where you wake up.'],
+  islands: ISLANDS, start: { x: 48.5, y: 14, z: 179.5, yaw: 0 }, bridges: [{ x: 48, z0: 151, z1: 141, y0: 14, y1: 14 }, { x: 48, z0: 95, z1: 87, y0: 14, y1: 18 }, { x: 48, z0: 55, z1: 46, y0: 18, y1: 18 }], pads: PADS,
+  prisms: [{ x: 48.5, y: 21.9, z: 182.9 }, { x: 91.5, y: 14.9, z: 116.5 }, { x: 24.5, y: 24.9, z: 115.5 }, { x: 48.5, y: 28.9, z: 71.5 }, { x: 48.5, y: 24.9, z: 38.5 }], build: buildSunbreak,
+  chests: [
+    { id: 'islet', name: 'The chest that floated off', zone: 1, x: 91.5, y: 14, z: 119.5, prize: { mana: 15 } }, { id: 'cellar', name: "The mayor's savings", zone: 1, x: 24.5, y: 14, z: 114.5, lock: 'ambush', prize: { heart: 20 } },
+    { id: 'chimney', name: 'The smith\'s hiding place', zone: 2, x: 30.5, y: 25, z: 71.5, prize: { relic: 'compass' } }, { id: 'vault', name: 'The five-lock chest', zone: 3, x: 34.5, y: 18, z: 38.5, lock: 'prisms', prize: { heart: 30 } },
+  ],
+  folk: [
+    { id: 'fennel', name: 'Fennel', zone: 0, x: 57.5, y: 14, z: 172.5, yaw: 0.9, coat: 0x4fae7c, hair: 0xf0c35a, job: 'seeds', says: ['Oh! I was watering the... how long was I watering?', 'My star seeds are all over the hill. Bring me the five and I will tie you a kite tail.'], after: 'Look at them go. Hold jump on the way down, dear.' },
+    { id: 'wim', name: 'Wim', zone: 1, x: 45.5, y: 14, z: 124.5, yaw: -0.4, coat: 0x5f7fd0, hair: 0xe9edf5, says: ['The fountain! Mortar built it for his little island. Pink water, because a child asked him to.', 'He is not cruel, you know. He is tired. Remember that when you meet him.'], after: 'Pink. I always said it was pink.' },
+    { id: 'oona', name: 'Oona', zone: 1, x: 38.5, y: 14, z: 117.5, yaw: -1.4, coat: 0xe0705a, hair: 0x5b3a48, job: 'till', says: ['My oven is cold and my till is GONE.', 'A nib ate it. The whole till. He has got very big and he is very proud of himself.'], after: 'Flat as a pancake! I would know.' },
+    { id: 'tobias', name: 'Tobias', zone: 1, x: 60.5, y: 14, z: 108.5, yaw: 1.2, coat: 0x8a6bc8, hair: 0x9a6a4a, job: 'lanterns', says: ['Shh. Listen. Storm coming. A good one, stuck behind the grey.', 'Four old lanterns on the roofs called it. Light all four with the wand, quickly, and it will answer you.'], after: 'It likes you. Press 1 again to change what the wand is made of.' },
+    { id: 'pia', name: 'Pia', zone: 1, x: 51.5, y: 14, z: 131.5, yaw: 2.8, coat: 0xffc745, hair: 0xd9584a, job: 'post', says: ['I run the post! I AM the post!', 'Nobody has ever beaten my round. Through every ring before the bell stops. Go go go!'], after: 'Beginner luck. Here, the ferry bell. It makes your feet hurry.' },
+    { id: 'bram', name: 'Bram', zone: 2, x: 38.5, y: 18, z: 80.5, yaw: -0.8, coat: 0xb5623c, hair: 0x2d3448, job: 'cogs', says: ['Mind your sleeves. This engine kept nine islands in the sky.', 'Three of its cogs are up on the walkway and the towers. Fetch them and I will build you something that does not stop.'], after: 'Tick. Tick. Hear it? That one is yours.' },
+  ],
+  jobs: [
+    { id: 'seeds', name: 'Star seeds', zone: 0, kind: 'gather', look: 'seed', task: 'Find the star seeds', prize: { relic: 'kite' }, done: 'All five! Fennel is tying the kite tail to your coat.', spots: [{ x: 36.5, y: 0, z: 171.5 }, { x: 61.5, y: 0, z: 160.5 }, { x: 62.5, y: 0, z: 174.5 }, { x: 37.5, y: 0, z: 160.5 }, { x: 53.5, y: 0, z: 183.5 }] },
+    { id: 'till', name: 'The nib that ate the till', zone: 1, kind: 'hunt', task: 'Catch the Grand Nib', prize: { relic: 'mitt' }, done: 'It burped up forty coins and a spoon. Oona says keep the mitt.', spots: [{ x: 70.5, y: 14, z: 122.5 }], foe: { kind: 'nib', name: 'The Grand Nib', grow: 2.6, hp: 260 } },
+    { id: 'lanterns', name: 'Four cold lanterns', zone: 1, kind: 'light', time: 45, task: 'Light the lanterns with the wand', prize: { spell: 'volt' }, done: 'The storm heard! The wand learned Volt.', spots: [{ x: 36.5, y: 0, z: 129.5 }, { x: 60.5, y: 0, z: 130.5 }, { x: 60.5, y: 0, z: 102.5 }, { x: 36.5, y: 0, z: 102.5 }] },
+    { id: 'post', name: 'Faster than the post', zone: 1, kind: 'race', time: 34, task: 'Through the rings', prize: { relic: 'bell' }, done: 'You beat the post! Pia pretends not to mind.', spots: [{ x: 48.5, y: 15.3, z: 129.5 }, { x: 56.5, y: 15.3, z: 120.5 }, { x: 70.5, y: 15.3, z: 120.5 }, { x: 70.5, y: 15.3, z: 108.5 }, { x: 55.5, y: 15.3, z: 109.5 }, { x: 40.5, y: 15.3, z: 109.5 }, { x: 30.5, y: 15.3, z: 109.5 }, { x: 30.5, y: 15.3, z: 120.5 }, { x: 42.5, y: 15.3, z: 120.5 }, { x: 48.5, y: 15.3, z: 133.5 }] },
+    { id: 'cogs', name: 'An engine with no cogs', zone: 2, kind: 'gather', look: 'cog', task: 'Find the cogs', prize: { relic: 'heartwork' }, done: 'Three cogs, and Bram has already used them all on you.', spots: [{ x: 64.5, y: 25, z: 71.5 }, { x: 36.5, y: 25, z: 71.5 }, { x: 57.5, y: 18, z: 84.5 }] },
+  ],
+  guards: [
+    [['nib', 42, 164], ['nib', 54, 163], ['husk', 48, 156]],
+    [['husk', 44, 128], ['husk', 53, 126], ['nib', 38, 122], ['nib', 58, 121], ['nib', 48, 114], ['husk', 30, 121], ['husk', 66, 120], ['seer', 48, 110]],
+    [['husk', 44, 82], ['husk', 53, 82], ['brute', 48, 76], ['seer', 38, 74], ['seer', 58, 74], ['nib', 42, 66], ['nib', 54, 66], ['husk', 48, 64]], [],
+  ],
+  bands: [
+    [{ after: 1, who: { nib: 2 } }, { after: 7, who: { husk: 2 } }, { after: 13, who: { nib: 3 } }],
+    [{ after: 1, who: { husk: 2, nib: 2 } }, { after: 9, who: { brute: 1, nib: 2 } }, { after: 18, who: { seer: 2, husk: 1 } }, { after: 26, who: { nib: 4, husk: 1 } }],
+    [{ after: 1, who: { husk: 3 } }, { after: 9, who: { nib: 4, seer: 1 } }, { after: 18, who: { brute: 1, husk: 2 } }, { after: 28, who: { seer: 2, nib: 3 } }, { after: 35, who: { brute: 1 } }], [],
+  ],
+  lighting: [20, 34, 42, 6], reach: [33, 52, 40, 340], gifts: ['rattle', 'longlight', null, null], boss: { kind: 'mortar', name: 'Mortar', task: "Break the Hush in Mortar's heart", at: { x: 48.5, y: 18, z: 22.5 } }, spell: 'rime', tough: 1, harsh: 1, low: -8, next: 'glasswater',
+  page: 'Day 1. I will keep them safe. I will keep them still.',
+  lines: {
+    start: [say('start1', 'You are awake! Good. Look: everything is grey. The Hush got here first.'), say('start2', 'Wherever you stand, the colour holds. You carry the last Spark, Wick.')],
+    shoot: [say('shoot', 'Something is moving. Point the Spark at it and think of fire.')], folk: [say('folk', 'That is not a statue. That is a person! Hold G next to them. Gently.')],
+    beacon: [say('beacon1', 'There, the beacon! Stand next to it and hold G. I will be right here. Behind you.')], lighting: [say('lighting1', 'It is catching! Stay close, they hate this part.')],
+    lit0: [say('lit1', 'Did you SEE that? Green! I had forgotten green!'), say('lit1b', 'The Spark learned a new shape. Press 3. It is called Rattle, and it is rude.')],
+    arrive1: [say('market', 'This was the market. On feast days you could not hear yourself think. There are people asleep here, Wick.')], lit1: [say('lit2', 'The awnings are red. I would have bet on blue.'), say('lit2b', 'Another shape, press 4: Longlight. Breathe, then one straight answer.')],
+    arrive2: [say('foundry', 'The Foundry. The Engines held the islands up from here. Mind the floor, it is lava.')], lit2: [say('lit3', 'One more and Sunbreak is awake. Wick... the last bridge goes to the Court.')],
+    boss: [say('court1', 'WHO LIT MY LAMPS?', 'Mortar'), say('court2', 'That is Mortar. He built all this. The Hush is inside his heart. Aim for the light in his chest!')], half: [say('half', 'QUIET. I HAD FINALLY MADE IT QUIET.', 'Mortar')],
+    free: [say('free1', '...I built a fountain once. Is it still pink?', 'Mortar'), say('free2', 'It is, Mortar. Go and see. Wick, light the last one.')],
+    end: [say('end', 'He dropped a page. "Day 1. I will keep them safe. I will keep them still." Wick, this is a lamplighter\'s handwriting.')], fallen: [say('fallen', 'Up, up, up! The last beacon still remembers you.')],
+  },
+};

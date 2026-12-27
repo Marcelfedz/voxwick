@@ -8,25 +8,27 @@ Read this before changing anything. The story is in [STORY.md](STORY.md).
 | `src/render` | Draws it. `tiles.ts` the painted surfaces, `mesher.ts` blocks to triangles (what is `SOFT` becomes slopes; the rules still see blocks), `moods.ts` the light of each world, `world.ts` sky and the grey, `hands.ts` weapons, `foes.ts` the Hush, `props.ts` beacons and Bit, `fx.ts` pieces and flashes, `picture.ts` glow and film curve. |
 | `src/audio.ts`, `src/ui.ts`, `src/menu.ts`, `src/main.ts` | Sound, HUD, screens, and the loop that joins everything. |
 
-World 1 is `src/sim/sunbreak.ts`; what happens in it is `src/sim/story.ts`. A second world needs its own pair, its own enemies and its own guardian.
+A world is one file with a `Realm` in it (`src/sim/realm.ts` says what that needs): `sunbreak.ts` is the first. `story.ts` plays any of them, `realms.ts` lists them, `build.ts` has the tools to make islands, houses and trees, and `src/render/moods.ts` has its light. `tests/world.test.ts` runs on every world: it walks, jumps and flies the pads to prove that everyone and everything can be reached.
+
+`spells.ts` is the wand, `relics.ts` the treasure, `src/save.ts` what the browser keeps.
 
 ## After changing
 
 | Changed | Run |
 |---|---|
 | Rules, enemies, map | `npm test`, then `node tools/runs.ts good 1 4`, `casual 1 6`, and the same with `survival` at the end |
-| Pictures | `node tools/play.mjs` with `--arms`, `--foes=husk,mortar`, `--story=3`, `--survival` or `--at=x:y:z:yaw`; `sh tools/sheet.sh s_ 4 480` joins the stills |
+| Pictures | `node tools/play.mjs` with `--arms`, `--foes=husk,mortar`, `--story=3`, `--side` (people, chests, jobs), `--spells`, `--survival` or `--at=x:y:z:yaw`; `--realm=id` picks the world; `sh tools/sheet.sh s_ 4 480` joins the stills |
 | Screens, keys | `node tools/play.mjs --screens` |
 | Sound | `node tools/play.mjs --sound` |
 | Speed | `node tools/play.mjs --cost`; on a busy machine compare two builds in the same minute with `tools/compare.mjs` |
 
 `sh tools/commit.sh "title" "body"` checks types and tests, looks for private data and commits.
 
-## Difficulty now (bots, 0.1.0)
+## Difficulty now (bots, 0.3.0)
 
 | | Good | Casual |
 |---|---|---|
-| Story | 174 s, no falls | 236 s, 2.3 falls |
+| Sunbreak | 179 s, no falls | 260 s, 2.3 falls |
 | Survival | wave 8 | wave 3 |
 
 ## Learnt the hard way

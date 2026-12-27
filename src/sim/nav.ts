@@ -1,11 +1,11 @@
 /** One map of steps towards Wick, shared by everyone on foot: each standing place knows how far it is from him. */
-import { LAVA } from './blocks.ts';
+import { LAVA, WATER } from './blocks.ts';
 import { SX, SY, SZ, type Voxels } from './voxels.ts';
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 export class Nav {
   private far = new Uint16Array(SX * SY * SZ); private stamp = new Uint16Array(SX * SY * SZ); private run = 0; private queue = new Int32Array(30000);
   static key(x: number, y: number, z: number) { return (z * SX + x) * SY + y; }
-  private stands(v: Voxels, x: number, y: number, z: number) { const k = v.get(x, y - 1, z); return k !== 0 && k !== LAVA && !v.solid(x, y, z) && !v.solid(x, y + 1, z); }
+  private stands(v: Voxels, x: number, y: number, z: number) { const k = v.get(x, y - 1, z); return k !== 0 && k !== LAVA && k !== WATER && !v.solid(x, y, z) && !v.solid(x, y + 1, z); }
   /** Spreads out from a point; the search stops after `most` places. */
   fill(v: Voxels, px: number, py: number, pz: number, most = 12000) {
     const x0 = Math.floor(px), z0 = Math.floor(pz), y0 = v.floor(px, py + 0.5, pz); if (y0 < 1) return false; if (++this.run > 65000) { this.stamp.fill(0); this.run = 1; }

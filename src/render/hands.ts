@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { GUNS, type Arms, type Hand } from '../sim/arms.ts';
 import type { Player } from '../sim/player.ts';
+import { SPELLS } from '../sim/spells.ts';
 import { box as b, part, skin, type Box } from './boxes.ts';
 const GLOVE = 0x5b3a78, CUFF = 0xffb347, SLEEVE = 0x33507e, WOOD = 0x7a4c2f, GOLD = 0xf0c35a, DARK = 0x2d3448, STEEL = 0x74839f, WHITE = 0xe9edf5;
 /** An open or closed blocky hand; the wrist runs back along +z. */
@@ -23,13 +24,13 @@ const AIM: Record<Hand, [number, number, number]> = { ember: [0.27, -0.23, -0.5]
 export const TIP: Record<Hand, [number, number, number]> = { ember: [0, 0, -0.43], pip: [0, 0.055, -0.33], rattle: [0, 0.05, -0.5], longlight: [0, 0.05, -0.8] };
 
 export class Hands {
-  scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(56, 1, 0.02, 10); private skin = skin(); private rig = new THREE.Group(); private guns = {} as Record<Hand, THREE.Group>; private clips = {} as Record<Hand, THREE.Object3D>; private off = new THREE.Group(); private flame: THREE.Mesh; private ember: THREE.Mesh; private glow = new THREE.PointLight(0xff9a3c, 0, 2.5);
+  scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(56, 1, 0.02, 10); private skin = skin(); /** Takes the colour of the spell. */ private gem = skin(); private rig = new THREE.Group(); private guns = {} as Record<Hand, THREE.Group>; private clips = {} as Record<Hand, THREE.Object3D>; private off = new THREE.Group(); private flame: THREE.Mesh; private ember: THREE.Mesh; private glow = new THREE.PointLight(0xff9a3c, 0, 2.5);
   private kick = 0; private kickV = 0; private twist = 0; private sway = new THREE.Vector2(); private bob = 0; private land = 0; private flick = 0; private cast = 0; private shown: Hand = 'ember'; private roll = 0;
   constructor() {
     this.scene.add(new THREE.HemisphereLight(0xe8f2ff, 0xb98f86, 2), this.rig, this.off); const sun = new THREE.DirectionalLight(0xffe2b8, 2.6); sun.position.set(-1, 2, 1.2); this.scene.add(sun);
     for (const h of Object.keys(MODELS) as Hand[]) { const g = new THREE.Group(); g.add(part(MODELS[h], this.skin, h === 'ember' ? 0.45 : 0.24), part(h === 'ember' ? fist(0, -0.01, 0.06) : fist(0, -0.06, 0.035), this.skin, 0.46)); if (h === 'rattle' || h === 'longlight') { const l = part(fist(0, 0, 0), this.skin, 0.46); l.position.set(-0.03, -0.035, h === 'rattle' ? -0.24 : -0.27); l.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(-0.42, -0.72, 0.55).normalize()); g.add(l); } const c = part(CLIP[h].length ? CLIP[h] : [b(0.001, 0.001, 0.001, 0, 0, 0, 0)], this.skin); g.add(c); this.clips[h] = c; this.guns[h] = g; g.visible = false; this.rig.add(g); }
-    this.ember = part([b(0.056, 0.056, 0.056, 0, 0, 0, 0xffa22e, 1), b(0.034, 0.034, 0.084, 0, 0, 0, 0xffe07a, 1), b(0.034, 0.084, 0.034, 0, 0, 0, 0xffe07a, 1)], this.skin, 0.5); this.ember.position.set(...TIP.ember); this.guns.ember.add(this.ember); this.ember.add(this.glow);
-    this.off.add(part(palm, this.skin, 0.46)); this.flame = part([b(0.09, 0.09, 0.09, 0, 0, 0, 0xff7a1f, 1), b(0.06, 0.13, 0.06, 0, 0.01, 0, 0xffc83d, 1), b(0.13, 0.05, 0.05, 0, 0, 0, 0xffa22e, 1)], this.skin, 0.5); this.flame.position.set(0, 0.12, -0.02); this.off.add(this.flame);
+    this.ember = part([b(0.056, 0.056, 0.056, 0, 0, 0, 0xffffff, 1), b(0.034, 0.034, 0.084, 0, 0, 0, 0xffffff, 1), b(0.034, 0.084, 0.034, 0, 0, 0, 0xffffff, 1)], this.gem, 0.5); this.ember.position.set(...TIP.ember); this.guns.ember.add(this.ember); this.ember.add(this.glow);
+    this.off.add(part(palm, this.skin, 0.46)); this.flame = part([b(0.09, 0.09, 0.09, 0, 0, 0, 0xffffff, 1), b(0.06, 0.13, 0.06, 0, 0.01, 0, 0xffffff, 1), b(0.13, 0.05, 0.05, 0, 0, 0, 0xffffff, 1)], this.gem, 0.5); this.flame.position.set(0, 0.12, -0.02); this.off.add(this.flame);
   }
   shot(h: Hand) { this.kickV += GUNS[h].kick * 3.4; this.twist = (Math.random() - 0.5) * GUNS[h].kick; if (h === 'ember') this.flick = 1; }
   fireball() { this.cast = 1; this.kickV += 5; } landed(k: number) { this.land = Math.max(this.land, k); }
@@ -49,6 +50,6 @@ export class Hands {
       const t = 1 - Math.min(1, a.reload / total), s = THREE.MathUtils.smoothstep, tilt = s(t, 0, 0.16) - s(t, 0.78, 0.95), out = s(t, 0.12, 0.3) - s(t, 0.45, 0.62), slap = Math.max(0, 1 - Math.abs(t - 0.64) * 18); g.rotation.x += tilt * 0.5 - slap * 0.12; g.rotation.z += tilt * 0.55; g.position.y += tilt * 0.05 + slap * 0.035; this.clips[h].position.y = -out * 0.42; if (h === 'pip') g.rotation.x += s(t, 0.7, 0.97) * Math.PI * 2; }
     const c = a.charge, two = wand ? 1 : 0; this.off.visible = wand && a.draw < 0.2; const thrust = Math.sin(Math.min(1, this.cast * 1.2) * Math.PI);
     this.off.position.set(-0.27 + c * 0.05 + (side * -1 + this.sway.x) + thrust * 0.1, -0.33 + c * 0.13 + two * (up + breathe + air) - this.sway.y - drop * 0.3 + thrust * 0.08, -0.5 - c * 0.05 - thrust * 0.24); this.off.rotation.set(0.32 + thrust * 1.1, 0.15, -0.12); const shake = c > 0.95 ? 0.006 : c * 0.003; this.off.position.x += (Math.random() - 0.5) * shake; this.off.position.y += (Math.random() - 0.5) * shake;
-    this.flame.visible = a.mana >= 32 || c > 0; this.flame.scale.setScalar((0.34 + c * 1.15) * (1 + Math.sin(time * 21) * 0.09)); this.flame.rotation.set(0, time * (3 + c * 14), Math.sin(time * 7) * 0.15); this.scene.updateMatrixWorld();
+    const tone = SPELLS[a.spell].colour; this.gem.color.lerp(new THREE.Color(tone), lerp(10)); this.glow.color.set(tone); this.flame.visible = a.mana >= 25 || c > 0; this.flame.scale.setScalar((0.34 + c * 1.15) * (1 + Math.sin(time * 21) * 0.09)); this.flame.rotation.set(0, time * (3 + c * 14), Math.sin(time * 7) * 0.15); this.scene.updateMatrixWorld();
   }
 }

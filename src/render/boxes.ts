@@ -20,10 +20,10 @@ export function sculpt(list: Box[], round = 0.3) {
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('glow', new THREE.Float32BufferAttribute(glow, 1)); g.setIndex(idx); g.computeBoundingSphere(); return g;
 }
-export type Skin = THREE.MeshLambertMaterial & { flash: { value: number }; lamp: { value: number } };
+export type Skin = THREE.MeshLambertMaterial & { flash: { value: number }; lamp: { value: number }; /** A colour laid over everything, and how much: grey for sleepers, blue for the frozen. */ tint: { value: THREE.Vector4 } };
 export function skin(): Skin {
-  const m = new THREE.MeshLambertMaterial({ vertexColors: true }) as Skin; m.flash = { value: 0 }; m.lamp = { value: 1 };
-  m.onBeforeCompile = (p) => { p.uniforms.uFlash = m.flash; p.uniforms.uLamp = m.lamp; p.vertexShader = p.vertexShader.replace('#include <common>', '#include <common>\nattribute float glow; varying float vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow;'); p.fragmentShader = p.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uFlash, uLamp; varying float vGlow;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * vGlow * uLamp * 1.5 + vec3(uFlash);'); };
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true }) as Skin; m.flash = { value: 0 }; m.lamp = { value: 1 }; m.tint = { value: new THREE.Vector4(1, 1, 1, 0) };
+  m.onBeforeCompile = (p) => { p.uniforms.uFlash = m.flash; p.uniforms.uLamp = m.lamp; p.uniforms.uTint = m.tint; p.vertexShader = p.vertexShader.replace('#include <common>', '#include <common>\nattribute float glow; varying float vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow;'); p.fragmentShader = p.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uFlash, uLamp; uniform vec4 uTint; varying float vGlow;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, uTint.rgb * (dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)) * 0.8 + 0.12), uTint.a);').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * vGlow * uLamp * 1.5 * (1.0 - uTint.a * 0.8) + vec3(uFlash);'); };
   m.customProgramCacheKey = () => 'skin'; return m;
 }
 export const part = (list: Box[], mat: THREE.Material, round?: number) => { const m = new THREE.Mesh(sculpt(list, round), mat); m.castShadow = true; m.receiveShadow = true; return m; };

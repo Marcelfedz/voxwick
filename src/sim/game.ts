@@ -1,30 +1,54 @@
 /** The whole game without pictures. One call to `step` is a sixtieth of a second; what happened comes out in `events`. */
-import { BOLT_COST, CHARGE, FIREBALL_COST, GUNS, magazine, MANA, newArms, ORDER, spread, type Hand } from './arms.ts';
-import { AIR, LEAF, BLOSSOM, SPARK } from './blocks.ts';
+import { CHARGE, GUNS, magazine, MANA, newArms, ORDER, spread, type Hand } from './arms.ts';
+import { AIR, BLOSSOM, ICE, LAVA, LEAF, SPARK, WATER } from './blocks.ts';
 import { makeFoe, SORTS, strike, think, type Foe, type Kind } from './foe.ts';
 import { Nav } from './nav.ts';
 import { need, PERKS, type Perk } from './perks.ts';
-import { newPlayer, walk, type Input, type Moved } from './player.ts';
-import { Story, type Line } from './story.ts';
-import { buildSunbreak } from './sunbreak.ts';
+import { newPlayer, walk, type Input, type Moved, type Player } from './player.ts';
+import type { Job, Line, Prize, Realm } from './realm.ts';
+import { realm } from './realms.ts';
+import { relic, type Relic } from './relics.ts';
+import { BOOK, SPELLS, type Spell } from './spells.ts';
+import { Story, type Past } from './story.ts';
 import { Survival } from './survival.ts';
-import type { Broken } from './voxels.ts';
+import type { Broken, Voxels } from './voxels.ts';
+/** Guardians cannot be frozen or thrown. */
+export const BOSSES = new Set<Kind>(['mortar']);
 export const DT = 1 / 60, WALL_REST = 9, WALL_LIFE = 8, NOVA_FULL = 900;
-export interface Bolt { id: number; mine: boolean; look: 'ember' | 'fireball' | 'laser' | 'rock' | 'orb'; colour: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; dmg: number; head: number; splash: number; breaks: number; life: number; born: number; gravity: number; size: number }
+export interface Bolt { id: number; mine: boolean; /** Which spell, and whether it is the big one. */ spell?: Spell; big?: boolean; look: 'ember' | 'fireball' | 'laser' | 'rock' | 'orb'; colour: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; dmg: number; head: number; splash: number; breaks: number; life: number; born: number; gravity: number; size: number }
+/** What Wick keeps from one world to the next. */
+export interface Hero { xp: number; level: number; taken: [string, number][]; hands: Hand[]; spells: Spell[]; spell: Spell; relics: string[]; hearts: number; mana: number }
 export type Event = Moved | { t: 'fire'; hand: Hand } | { t: 'fireball' } | { t: 'dry' } | { t: 'reload' } | { t: 'loaded' } | { t: 'swap'; hand: Hand } | { t: 'beam'; x: number; y: number; z: number; tx: number; ty: number; tz: number }
   | { t: 'spark'; x: number; y: number; z: number; colour: number; kind: number } | { t: 'boom'; x: number; y: number; z: number; r: number; colour: number } | { t: 'broke'; blocks: Broken[]; x: number; y: number; z: number }
   | { t: 'hit'; foe: Foe; dmg: number; head: boolean; x: number; y: number; z: number } | { t: 'kill'; foe: Foe; head: boolean } | { t: 'hurt'; dmg: number; x: number; z: number } | { t: 'down' } | { t: 'wall'; x: number; y: number; z: number } | { t: 'wallgone' } | { t: 'nova' } | { t: 'novaready' } | { t: 'warn'; foe: Foe } | { t: 'shoot'; foe: Foe } | { t: 'bite'; foe: Foe } | { t: 'quake'; x: number; y: number; z: number; r: number } | { t: 'spawn'; foe: Foe }
-  | { t: 'line'; line: Line } | { t: 'hush' } | { t: 'plank'; x: number; y: number; z: number } | { t: 'prism'; n: number } | { t: 'enter'; name: string } | { t: 'kindle' } | { t: 'lit'; n: number; x: number; y: number; z: number } | { t: 'won' } | { t: 'learn'; hand: Hand } | { t: 'heart'; taken: boolean } | { t: 'level'; n: number } | { t: 'took'; perk: Perk } | { t: 'wave'; n: number } | { t: 'cleared'; n: number };
+  | { t: 'line'; line: Line } | { t: 'hush' } | { t: 'plank'; x: number; y: number; z: number } | { t: 'prism'; n: number } | { t: 'enter'; name: string } | { t: 'kindle' } | { t: 'lit'; n: number; x: number; y: number; z: number } | { t: 'won' } | { t: 'learn'; hand: Hand } | { t: 'heart'; taken: boolean } | { t: 'level'; n: number } | { t: 'took'; perk: Perk } | { t: 'wave'; n: number } | { t: 'cleared'; n: number }
+  | { t: 'wake'; x: number; y: number; z: number; name: string } | { t: 'job'; job: Job } | { t: 'item'; job: Job; n: number; of: number; x: number; y: number; z: number } | { t: 'late'; job: Job } | { t: 'done'; job: Job } | { t: 'chest'; x: number; y: number; z: number; name: string; prize: Prize } | { t: 'ambush'; name: string } | { t: 'treasure'; relic: Relic } | { t: 'study'; spell: Spell } | { t: 'more'; what: 'heart' | 'mana'; n: number } | { t: 'save' } | { t: 'revive' }
+  | { t: 'spell'; spell: Spell } | { t: 'zap'; x: number; y: number; z: number; tx: number; ty: number; tz: number } | { t: 'freeze'; foe: Foe } | { t: 'bloom'; x: number; y: number; z: number } | { t: 'mark'; x: number; y: number; z: number; r: number };
 /** A heart left by a foe; it flies to Wick from close by. */
 export interface Heart { x: number; y: number; z: number; vy: number; until: number }
-export interface Mods { fire: number; gun: number; mag: number; reload: number; mana: number; leech: number; pop: number; burn: number; guard: number }
+export interface Mods { fire: number; gun: number; mag: number; reload: number; mana: number; leech: number; pop: number; burn: number; guard: number; glide: number; thrift: number; dash: number; revive: number; compass: number; skates: number; magnet: number; sail: number; regen: number; nova: number; thorns: number; hop: number; pool: number }
+/** A circle on the ground where something is about to come down. */
+export interface Mark { x: number; y: number; z: number; r: number; at: number; full: number; dmg: number; colour: number; mine: boolean }
 
 export class Game {
-  time = 0; voxels = buildSunbreak(); player = newPlayer(); arms = newArms(); foes: Foe[] = []; bolts: Bolt[] = []; events: Event[] = []; down = false; ids = 1; nova = 0; wallWait = 0; walls: { x: number; y: number; z: number; until: number }[] = [];
-  mods: Mods = { fire: 1, gun: 1, mag: 1, reload: 1, mana: 1, leech: 0, pop: 0, burn: 0, guard: 0 };
+  realm: Realm; time = 0; voxels: Voxels; player: Player; arms = newArms(); foes: Foe[] = []; bolts: Bolt[] = []; events: Event[] = []; down = false; ids = 1; nova = 0; wallWait = 0; walls: { x: number; y: number; z: number; until: number }[] = [];
+  mods: Mods = { fire: 1, gun: 1, mag: 1, reload: 1, mana: 1, leech: 0, pop: 0, burn: 0, guard: 0, glide: 0, thrift: 0, dash: 0, revive: 0, compass: 0, skates: 0, magnet: 0, sail: 0, regen: 0, nova: 0, thorns: 0, hop: 0, pool: 0 };
+  relics: string[] = []; private plus = 0; /** Falls that are not the end, until the next beacon. */ spare = 0; marks: Mark[] = []; gardens: { x: number; y: number; z: number; r: number; until: number }[] = [];
   nav = new Nav(); /** Rings running along the ground; jump them. */ quakes: { x: number; y: number; z: number; r: number; most: number; dmg: number; hit: boolean }[] = []; /** How quick and how hard the Hush is. */ fierce = 1; harsh = 1; tough = 1; private navAt = 0;
   story: Story | null = null; hearts: Heart[] = []; kills = 0; xp = 0; level = 0; /** Three things to learn; the world waits for the answer. */ offer: Perk[] | null = null; private owed = 0; taken = new Map<string, number>(); survival: Survival | null = null;
-  constructor(mode?: 'story' | 'survival') { if (mode === 'story') this.story = new Story(); if (mode === 'survival') { this.survival = new Survival(); this.survival.begin(this); Object.assign(this.player, { x: 48.5, y: 14, z: 126.5 }); this.player.safe = { x: 48.5, y: 14, z: 126.5 }; } }
+  constructor(mode?: 'story' | 'survival', at = 'sunbreak', hero?: Hero, past?: Past) {
+    const r = this.realm = realm(at); this.voxels = r.build(); this.player = newPlayer(r.start); if (hero) this.dress(hero); if (mode) { this.tough = r.tough; this.harsh = r.harsh; }
+    if (mode === 'story') { this.story = new Story(r, past); this.story.resume(this); } if (mode === 'survival') { const i = r.islands[1], s = { x: i.x + 0.5, y: i.y, z: i.z + 8.5 }; this.survival = new Survival(); this.survival.begin(this); Object.assign(this.player, s); this.player.safe = s; }
+  }
+  // ---- what Wick carries
+  private dress(h: Hero) { this.xp = h.xp; this.level = h.level; this.arms.owned = ORDER.filter((o) => o === 'ember' || o === 'pip' || h.hands.includes(o)); this.arms.spells = BOOK.filter((s) => s === 'ember' || h.spells.includes(s)); this.arms.spell = this.arms.spells.includes(h.spell) ? h.spell : 'ember'; for (const [id, n] of h.taken) { const q = PERKS.find((p) => p.id === id); if (q) for (let k = 0; k < n; k++) q.take(this); this.taken.set(id, n); } for (const id of h.relics) this.wear(id); this.player.max += h.hearts; this.plus = h.hearts; this.mods.pool = h.mana; this.player.hp = this.player.max; this.arms.mana = this.pool; }
+  hero(): Hero { return { xp: this.xp, level: this.level, taken: [...this.taken], hands: [...this.arms.owned], spells: [...this.arms.spells], spell: this.arms.spell, relics: [...this.relics], hearts: this.plus, mana: this.mods.pool }; }
+  private wear(id: string) { const r = relic(id); if (!r || this.relics.includes(id)) return null; const hop = this.mods.hop; this.relics.push(id); r.take(this.mods); const p = this.player, m = this.mods; p.glide = !!m.glide; p.quick = m.dash ? 2 : 1; p.skates = !!m.skates; p.extra += m.hop - hop; this.spare = m.revive; return r; }
+  win(q: Prize) { if ('relic' in q) { const r = this.wear(q.relic); if (r) this.say({ t: 'treasure', relic: r }); } if ('spell' in q) this.study(q.spell); if ('heart' in q) { this.plus += q.heart; this.player.max += q.heart; this.player.hp = this.player.max; this.say({ t: 'more', what: 'heart', n: q.heart }); } if ('mana' in q) { this.mods.pool += q.mana; this.say({ t: 'more', what: 'mana', n: q.mana }); } }
+  study(s: Spell) { const a = this.arms; if (a.spells.includes(s)) return; a.spells = BOOK.filter((q) => q === s || a.spells.includes(q)); a.spell = s; this.say({ t: 'study', spell: s }); }
+  get pool() { return MANA + this.mods.pool; } get magic() { return SPELLS[this.arms.spell]; } get bigCost() { return Math.round(this.magic.bigCost * (1 - this.mods.thrift)); }
+  /** One of a kind: bigger, tougher, with a name. */
+  giant(f: Foe, name: string, grow: number, hp: number) { f.name = name; f.grow = grow; f.r *= Math.min(grow, 2.2); f.h *= grow; f.hp = f.max = hp * this.tough; }
   learn(h: Hand) { if (this.arms.owned.includes(h)) return; this.arms.owned = ORDER.filter((o) => o === h || this.arms.owned.includes(o)); this.say({ t: 'learn', hand: h }); }
   gain(n: number) { this.xp += n; while (this.xp >= need(this.level)) { this.xp -= need(this.level); this.level++; this.owed++; } }
   private ask() { if (this.offer || !this.owed) return; const open = PERKS.filter((q) => (this.taken.get(q.id) ?? 0) < q.most); if (!open.length) { this.owed = 0; return; } this.offer = []; while (this.offer.length < 3 && open.length) this.offer.push(open.splice(Math.floor(this.rand() * open.length), 1)[0]); this.say({ t: 'level', n: this.level }); }
@@ -43,29 +67,31 @@ export class Game {
 
   step(i: Input) {
     if (this.down) return; if (this.offer) { if (i.swap >= 1 && i.swap <= 3) this.choose(i.swap - 1); return; } this.time += DT; const p = this.player;
-    walk(p, i, this.voxels, DT, (m) => { this.say(m); if (m.t === 'burn') this.hurt(12, p.x, p.z); if (m.t === 'fell') this.hurt(20, p.x, p.z); });
-    if (this.time - p.hurtAt > 4 && p.hp < p.max * 0.6) p.hp = Math.min(p.max * 0.6, p.hp + 13 * DT); // a rest gives back a little more than half
+    walk(p, i, this.voxels, DT, (m) => { this.say(m); if (m.t === 'burn') this.hurt(12, p.x, p.z); if (m.t === 'fell') this.hurt(20, p.x, p.z); if (m.t === 'slide' || m.t === 'dash') this.rammed.clear(); }, this.realm.pads, this.realm.low); this.ram();
+    if (this.time - p.hurtAt > 4 && p.hp < p.max * (this.mods.regen ? 1 : 0.6)) p.hp = Math.min(p.max * (this.mods.regen ? 1 : 0.6), p.hp + 13 * DT); // a rest gives back a little more than half
     this.hold(i); this.powers(i); this.fly();
     if (this.foes.length && this.time > this.navAt) { this.navAt = this.time + 0.3; if (p.ground || !this.nav.dist(p.x, p.y, p.z)) this.nav.fill(this.voxels, p.x, p.y, p.z); }
-    for (const f of [...this.foes]) if (f.hp > 0) think(f, this, DT);
+    for (const f of [...this.foes]) { if (f.hp <= 0) continue; if (f.frozen > this.time) { f.vx = f.vz = 0; f.beam = null; this.voxels.move(f, DT, 22); if (f.y < this.realm.low + 2) f.hp = 0; continue; } f.chill = Math.max(0, f.chill - DT * 0.5); think(f, this, f.slow > this.time ? DT * 0.55 : DT); }
+    this.ground();
     for (const q of this.quakes) { q.r += 11 * DT; const d = Math.hypot(p.x - q.x, p.z - q.z); if (!q.hit && Math.abs(d - q.r) < 0.5 && p.y - q.y < 0.7 && p.y - q.y > -1.5) { q.hit = true; this.hurt(q.dmg, q.x, q.z); p.vy = 6; p.ground = false; } } this.quakes = this.quakes.filter((q) => q.r < q.most);
     for (const f of this.foes) if (f.burn > 0) { const q = Math.min(f.burn, 14 * DT); f.burn -= q; this.wound(f, q, false, f.x, f.y + f.h / 2, f.z, true); }
     this.foes = this.foes.filter((f) => f.hp > 0); this.story?.step(this, DT, i.use); this.survival?.step(this, DT); this.ask();
-    for (const h of this.hearts) { const d = Math.hypot(p.x - h.x, p.y + 0.8 - h.y, p.z - h.z); if (d < 1) { h.until = 0; p.hp = Math.min(p.max, p.hp + 22); this.say({ t: 'heart', taken: true }); } else if (d < 5 && p.hp < p.max) { const k = 11 * DT / d; h.x += (p.x - h.x) * k; h.y += (p.y + 0.8 - h.y) * k; h.z += (p.z - h.z) * k; } else { h.vy -= 14 * DT; const fl = this.voxels.floor(h.x, h.y, h.z) + 0.45; h.y += h.vy * DT; if (fl > 0 && h.y < fl) { h.y = fl; h.vy = 0; } } } this.hearts = this.hearts.filter((h) => h.until > this.time);
+    for (const h of this.hearts) { const d = Math.hypot(p.x - h.x, p.y + 0.8 - h.y, p.z - h.z); if (d < 1) { h.until = 0; p.hp = Math.min(p.max, p.hp + (this.mods.magnet ? 33 : 22)); this.say({ t: 'heart', taken: true }); } else if (d < (this.mods.magnet ? 18 : 5) && p.hp < p.max) { const k = (this.mods.magnet ? 16 : 11) * DT / d; h.x += (p.x - h.x) * k; h.y += (p.y + 0.8 - h.y) * k; h.z += (p.z - h.z) * k; } else { h.vy -= 14 * DT; const fl = this.voxels.floor(h.x, h.y, h.z) + 0.45; h.y += h.vy * DT; if (fl > 0 && h.y < fl) { h.y = fl; h.vy = 0; } } } this.hearts = this.hearts.filter((h) => h.until > this.time);
   }
 
   // ---- hands
   private hold(i: Input) {
     const a = this.arms, g = GUNS[a.hand], p = this.player, was = a.held; a.held = i.fire; a.next = Math.max(0, a.next - DT); a.draw = Math.max(0, a.draw - DT); a.heat = Math.max(0, a.heat - DT * 2.6);
-    if (this.time - a.manaAt > 0.5) a.mana = Math.min(MANA, a.mana + 30 * this.mods.mana * DT);
-    if (i.swap) { let to: Hand | undefined; if (Math.abs(i.swap) === 10) to = a.owned[(a.owned.indexOf(a.hand) + Math.sign(i.swap) + a.owned.length) % a.owned.length]; else to = ORDER[i.swap - 1]; if (to && to !== a.hand && a.owned.includes(to)) { Object.assign(a, { hand: to, reload: 0, draw: 0.28, charge: 0, aim: 0, heat: 0 }); this.say({ t: 'swap', hand: to }); return; } }
+    if (this.time - a.manaAt > 0.5) a.mana = Math.min(this.pool, a.mana + 30 * this.mods.mana * DT);
+    if (i.swap) { let to: Hand | undefined; if (Math.abs(i.swap) === 10) to = a.owned[(a.owned.indexOf(a.hand) + Math.sign(i.swap) + a.owned.length) % a.owned.length]; else to = ORDER[i.swap - 1]; if (i.swap === 1 && a.hand === 'ember' && a.spells.length > 1) { a.spell = a.spells[(a.spells.indexOf(a.spell) + 1) % a.spells.length]; a.charge = 0; a.draw = 0.16; this.say({ t: 'spell', spell: a.spell }); return; } if (to && to !== a.hand && a.owned.includes(to)) { Object.assign(a, { hand: to, reload: 0, draw: 0.28, charge: 0, aim: 0, heat: 0 }); this.say({ t: 'swap', hand: to }); return; } }
     const wand = a.hand === 'ember'; a.aim += ((!wand && i.alt && !a.reload ? 1 : 0) - a.aim) * Math.min(1, DT * 16);
     if (a.reload > 0) { a.reload -= DT; if (a.reload <= 0) { a.reload = 0; a.ammo[a.hand] = magazine(a.hand, this.mods.mag); this.say({ t: 'loaded' }); } return; }
     if (a.draw > 0) return;
     if (wand) {
-      if (i.alt && a.mana >= FIREBALL_COST && !a.next) a.charge = Math.min(1, a.charge + DT / CHARGE);
-      else if (a.charge > 0) { const k = a.charge; a.charge = 0; if (k > 0.35) { a.mana -= FIREBALL_COST; a.manaAt = this.time; a.next = 0.35; this.shoot('fireball', 85 * k * this.mods.fire, 34, 2.4 + 1.6 * k, 1.4 + 1.6 * k, 7); this.say({ t: 'fireball' }); return; } }
-      if (i.fire && !a.charge && !a.next) { if (a.mana < BOLT_COST) { if (!was) this.say({ t: 'dry' }); return; } a.mana -= BOLT_COST; a.manaAt = this.time; a.next = g.every; this.shoot('ember', g.dmg * this.mods.fire, g.speed, 1.5, 0, 2); this.say({ t: 'fire', hand: a.hand }); }
+      const m = this.magic, cost = this.bigCost;
+      if (i.alt && a.mana >= cost && !a.next) a.charge = Math.min(1, a.charge + DT / CHARGE);
+      else if (a.charge > 0) { const k = a.charge; a.charge = 0; if (k > 0.35) { a.mana -= cost; a.manaAt = this.time; a.next = 0.35; this.big(a.spell, m.bigDmg * k * this.mods.fire, k); return; } }
+      if (i.fire && !a.charge && !a.next) { if (a.mana < m.cost) { if (!was) this.say({ t: 'dry' }); return; } a.mana -= m.cost; a.manaAt = this.time; a.next = m.every; this.shoot('ember', m.dmg * this.mods.fire, m.speed, m.splash, 0, m.gravity).spell = a.spell; this.say({ t: 'fire', hand: a.hand }); }
       return;
     }
     if ((i.reload && a.ammo[a.hand] < magazine(a.hand, this.mods.mag)) || (a.ammo[a.hand] <= 0 && !a.next)) { a.reload = g.reload / this.mods.reload; this.say({ t: 'reload' }); return; }
@@ -77,8 +103,35 @@ export class Game {
   private aim(wide: number) { const d = this.look(), t = this.rand() * Math.PI * 2, r = Math.sqrt(this.rand()) * wide, s = Math.sin(this.player.yaw), c = Math.cos(this.player.yaw); d.x += c * Math.cos(t) * r; d.z += -s * Math.cos(t) * r; d.y += Math.sin(t) * r; const n = Math.hypot(d.x, d.y, d.z); return { x: d.x / n, y: d.y / n, z: d.z / n }; }
   private shoot(look: Bolt['look'], dmg: number, speed: number, splash: number, breaks: number, gravity: number, wide = GUNS.ember.spread[1]) {
     const p = this.player, d = this.aim(wide), g = GUNS[this.arms.hand];
-    this.bolts.push({ id: this.ids++, mine: true, look, colour: g.colour, x: p.x, y: p.y + p.eye, z: p.z, vx: d.x * speed, vy: d.y * speed, vz: d.z * speed, dmg, head: g.head, splash, breaks, life: 3, born: this.time, gravity, size: look === 'fireball' ? 0.45 : look === 'ember' ? 0.2 : 0.05 });
+    const b: Bolt = { id: this.ids++, mine: true, look, colour: look === 'laser' ? g.colour : this.magic.colour, x: p.x, y: p.y + p.eye, z: p.z, vx: d.x * speed, vy: d.y * speed, vz: d.z * speed, dmg, head: g.head, splash, breaks, life: 3, born: this.time, gravity, size: look === 'fireball' ? 0.45 : look === 'ember' ? 0.2 : 0.05 }; this.bolts.push(b); return b;
   }
+  // ---- spells
+  private big(s: Spell, dmg: number, k: number) {
+    const p = this.player, d = this.look(), y = p.y + p.eye; let b: Bolt | null = null;
+    if (s === 'ember') b = this.shoot('fireball', dmg, 34, 2.4 + 1.6 * k, 1.4 + 1.6 * k, 7); if (s === 'rime') b = this.shoot('fireball', dmg, 30, 3 + 2.4 * k, 0, 5); if (s === 'thorn') b = this.shoot('fireball', dmg, 24, 2, 0, 12); if (b) { b.spell = s; b.big = true; }
+    if (s === 'volt') { let n = this.voxels.ray(p.x, y, p.z, d.x, d.y, d.z, 70)?.d ?? 70; for (const f of this.foes) { const q = strike(f, p.x, y, p.z, d.x, d.y, d.z, n, 0.5); if (q) n = q.d; } const x = p.x + d.x * n, z = p.z + d.z * n, fl = this.voxels.floor(x, p.y + d.y * n + p.eye + 1, z), h = fl > 0 ? fl : y + d.y * n; this.marks.push({ x, y: h, z, r: 2.6 + 1.4 * k, at: this.time + 0.22, full: 0.22, dmg, colour: SPELLS.volt.colour, mine: true }); }
+    this.say({ t: 'fireball' });
+  }
+  /** What a spell does besides hurting, where its bolt ends. */
+  private magicAt(b: Bolt, foe: Foe | null) {
+    this.story?.spark(this, b);
+    if (b.spell === 'rime' && !b.big && foe) this.chill(foe, 1); if (b.spell === 'volt' && foe) this.arc(foe, b.dmg * 0.6, 2);
+    if (b.spell === 'rime' && b.big) { for (const f of this.foes) if (Math.hypot(f.x - b.x, f.y + f.h / 2 - b.y, f.z - b.z) < b.splash + f.r) this.chill(f, 4); for (let x = Math.floor(b.x - 4); x <= b.x + 4; x++) for (let z = Math.floor(b.z - 4); z <= b.z + 4; z++) for (let y = Math.floor(b.y - 3); y <= b.y + 1; y++) { const k = this.voxels.get(x, y, z); if ((k === LAVA || k === WATER) && Math.hypot(x + 0.5 - b.x, z + 0.5 - b.z) < 4) this.voxels.set(x, y, z, ICE); } }
+    if (b.spell === 'thorn' && b.big) { const y = this.voxels.floor(b.x, b.y + 1, b.z); this.gardens.push({ x: b.x, y: y > 0 ? y : b.y, z: b.z, r: 4.6, until: this.time + 8 }); this.say({ t: 'bloom', x: b.x, y: y > 0 ? y : b.y, z: b.z }); }
+  }
+  chill(f: Foe, n: number) { if (f.hp <= 0 || f.frozen > this.time) return; f.chill += n; f.slow = this.time + 1.6; if (f.chill < 4 || BOSSES.has(f.kind)) return; f.chill = 0; f.frozen = this.time + (f.grow > 1 ? 1.2 : 2.6); this.say({ t: 'freeze', foe: f }); }
+  /** Lightning from one to the next. */
+  private arc(from: Foe, dmg: number, n: number) { const hit = new Set([from]); let a = from; for (let k = 0; k < n; k++) { const next = this.foes.filter((f) => !hit.has(f) && f.hp > 0 && Math.hypot(f.x - a.x, f.y - a.y, f.z - a.z) < 7).sort((p, q) => Math.hypot(p.x - a.x, p.z - a.z) - Math.hypot(q.x - a.x, q.z - a.z))[0]; if (!next) return; hit.add(next); this.say({ t: 'zap', x: a.x, y: a.y + a.h * 0.6, z: a.z, tx: next.x, ty: next.y + next.h * 0.6, tz: next.z }); this.wound(next, dmg, false, next.x, next.y + next.h * 0.7, next.z); a = next; } }
+  /** Warns of something about to come down. */
+  mark(x: number, z: number, r: number, wait: number, dmg: number, colour: number, y0 = this.player.y + 3) { const y = this.voxels.floor(x, y0, z); if (y < 0) return; this.marks.push({ x, y, z, r, at: this.time + wait, full: wait, dmg: dmg * this.harsh, colour, mine: false }); this.say({ t: 'mark', x, y, z, r }); }
+  private ground() {
+    const p = this.player, due = this.marks.filter((m) => m.at <= this.time); this.marks = this.marks.filter((m) => m.at > this.time);
+    for (const m of due) { if (m.mine) { this.say({ t: 'zap', x: m.x, y: m.y + 34, z: m.z, tx: m.x, ty: m.y, tz: m.z }); this.story?.spark(this, { x: m.x, y: m.y + 0.8, z: m.z, spell: 'volt' } as Bolt); const near = this.foes.find((f) => Math.hypot(f.x - m.x, f.z - m.z) < m.r + f.r); this.boom(m.x, m.y + 0.6, m.z, m.dmg, m.r, 0, m.colour); if (near) this.arc(near, m.dmg * 0.5, 4); } else { this.say({ t: 'boom', x: m.x, y: m.y + 0.4, z: m.z, r: m.r, colour: m.colour }); if (Math.hypot(p.x - m.x, p.z - m.z) < m.r && Math.abs(p.y - m.y) < 2.4) this.hurt(m.dmg, m.x, m.z); } }
+    for (const q of this.gardens) { if (Math.hypot(p.x - q.x, p.z - q.z) < q.r && Math.abs(p.y - q.y) < 3) p.hp = Math.min(p.max, p.hp + 9 * DT); for (const f of this.foes) if (Math.hypot(f.x - q.x, f.z - q.z) < q.r && f.y < q.y + 3) { f.slow = this.time + 0.2; this.wound(f, 13 * this.mods.fire * DT, false, f.x, f.y, f.z, true); } } this.gardens = this.gardens.filter((q) => q.until > this.time);
+  }
+  /** Skates and crown: whoever Wick goes through feels it. */
+  private rammed = new Set<number>();
+  private ram() { const p = this.player, m = this.mods, dmg = p.dash > 0 ? m.thorns : p.slide && m.skates ? 34 : 0; if (!dmg) return; for (const f of this.foes) if (!this.rammed.has(f.id) && Math.hypot(f.x - p.x, f.z - p.z) < f.r + 1.1 && Math.abs(f.y - p.y) < 1.8) { this.rammed.add(f.id); this.wound(f, dmg, false, f.x, f.y + f.h * 0.6, f.z); if (f.hp > 0 && !BOSSES.has(f.kind)) { f.vx += p.vx * 0.5; f.vz += p.vz * 0.5; f.vy = 4; f.ground = false; } } }
   private beam(dmg: number, wide: number) {
     const p = this.player, d = this.aim(wide), x = p.x, y = p.y + p.eye, z = p.z, wall = this.voxels.ray(x, y, z, d.x, d.y, d.z, 160), end = wall?.d ?? 160;
     for (const { f, s } of this.foes.map((f) => ({ f, s: strike(f, x, y, z, d.x, d.y, d.z, end) })).filter((q) => q.s).sort((a, b) => a.s!.d - b.s!.d)) this.wound(f, dmg * (s!.head ? GUNS.longlight.head : 1), s!.head, x + d.x * s!.d, y + d.y * s!.d, z + d.z * s!.d); // goes through everyone in line
@@ -89,19 +142,21 @@ export class Game {
   private fly() {
     const p = this.player;
     for (const b of this.bolts) {
-      b.life -= DT; b.vy -= b.gravity * DT; if (b.look === 'orb') { const n = Math.hypot(p.x - b.x, p.y + 1 - b.y, p.z - b.z), s = Math.hypot(b.vx, b.vy, b.vz), k = 1.9 * DT; b.vx += ((p.x - b.x) / n * s - b.vx) * k; b.vy += ((p.y + 1 - b.y) / n * s - b.vy) * k; b.vz += ((p.z - b.z) / n * s - b.vz) * k; } const v = Math.hypot(b.vx, b.vy, b.vz), dx = b.vx / v, dy = b.vy / v, dz = b.vz / v, wall = this.voxels.ray(b.x, b.y, b.z, dx, dy, dz, v * DT); let d = wall ? wall.d : v * DT, foe: Foe | null = null, head = false, me = false;
+      if (b.spell === 'thorn' && !b.big) this.seek(b); b.life -= DT; b.vy -= b.gravity * DT; if (b.look === 'orb') { const n = Math.hypot(p.x - b.x, p.y + 1 - b.y, p.z - b.z), s = Math.hypot(b.vx, b.vy, b.vz), k = 1.9 * DT; b.vx += ((p.x - b.x) / n * s - b.vx) * k; b.vy += ((p.y + 1 - b.y) / n * s - b.vy) * k; b.vz += ((p.z - b.z) / n * s - b.vz) * k; } const v = Math.hypot(b.vx, b.vy, b.vz), dx = b.vx / v, dy = b.vy / v, dz = b.vz / v, wall = this.voxels.ray(b.x, b.y, b.z, dx, dy, dz, v * DT); let d = wall ? wall.d : v * DT, foe: Foe | null = null, head = false, me = false;
       if (b.mine) for (const f of this.foes) { const s = strike(f, b.x, b.y, b.z, dx, dy, dz, d, b.size); if (s) { d = s.d; foe = f; head = s.head; } }
       else { const s = strike({ x: p.x, y: p.y, z: p.z, r: p.r - 0.05, h: p.h } as Foe, b.x, b.y, b.z, dx, dy, dz, d, b.size * 0.6); if (s) { d = s.d; me = true; } }
       b.x += dx * d; b.y += dy * d; b.z += dz * d;
       if (!foe && !me && !wall) { if (b.y < -12) b.life = 0; continue; }
       b.life = 0; const dmg = b.dmg * (head ? b.head : 1);
-      if (foe) this.wound(foe, dmg, head, b.x, b.y, b.z); if (me) this.hurt(b.dmg, b.x - b.vx, b.z - b.vz);
+      if (foe) this.wound(foe, dmg, head, b.x, b.y, b.z); if (me) this.hurt(b.dmg, b.x - b.vx, b.z - b.vz); if (b.spell) this.magicAt(b, foe);
       if (b.splash) this.boom(b.x - dx * 0.1, b.y - dy * 0.1, b.z - dz * 0.1, b.mine ? b.dmg * 0.6 : b.dmg * 0.7, b.splash, b.breaks, b.colour, b.mine, foe ?? undefined, me);
       else this.say({ t: 'spark', x: b.x, y: b.y, z: b.z, colour: b.colour, kind: wall && !foe && !me ? wall.kind : 0 });
-      if (wall && b.look === 'ember' && (wall.kind === LEAF || wall.kind === BLOSSOM)) this.crack(this.voxels.blast(b.x + dx * 0.3, b.y + dy * 0.3, b.z + dz * 0.3, 1.1), b.x, b.y, b.z);
+      if (wall && b.look === 'ember' && b.spell === 'ember' && (wall.kind === LEAF || wall.kind === BLOSSOM)) this.crack(this.voxels.blast(b.x + dx * 0.3, b.y + dy * 0.3, b.z + dz * 0.3, 1.1), b.x, b.y, b.z);
     }
     this.bolts = this.bolts.filter((b) => b.life > 0);
   }
+  /** A seed turns towards whoever is most in front of it. */
+  private seek(b: Bolt) { const s = Math.hypot(b.vx, b.vy, b.vz); let best = 0.55, to: Foe | null = null; for (const f of this.foes) { const dx = f.x - b.x, dy = f.y + f.h * 0.6 - b.y, dz = f.z - b.z, d = Math.hypot(dx, dy, dz) || 1, k = (dx * b.vx + dy * b.vy + dz * b.vz) / d / s - d * 0.006; if (d < 34 && k > best) { best = k; to = f; } } if (!to) return; const dx = to.x - b.x, dy = to.y + to.h * 0.6 - b.y, dz = to.z - b.z, d = Math.hypot(dx, dy, dz) || 1, k = Math.min(1, 7 * DT); b.vx += (dx / d * s - b.vx) * k; b.vy += (dy / d * s - b.vy) * k; b.vz += (dz / d * s - b.vz) * k; }
   crack(blocks: Broken[], x: number, y: number, z: number) { if (blocks.length) this.say({ t: 'broke', blocks, x, y, z }); }
   /** A burst. Wick's own never hurt Wick, but they do throw: jump, look down, and fly. */
   boom(x: number, y: number, z: number, dmg: number, r: number, breaks: number, colour: number, mine = true, spare?: Foe, direct = false) {
@@ -112,22 +167,22 @@ export class Game {
 
   // ---- harm
   wound(f: Foe, dmg: number, head: boolean, x: number, y: number, z: number, quiet = false) {
-    if (f.hp <= 0) return; if (f.kind === 'mortar') { if (f.mood === 'rise') return; if (!head) dmg *= 0.55; } f.hp -= dmg; if (!quiet) { f.hurtAt = this.time; this.say({ t: 'hit', foe: f, dmg, head, x, y, z }); if (this.mods.burn && this.arms.hand === 'ember') f.burn = this.mods.burn; }
-    const was = this.nova; this.nova = Math.min(NOVA_FULL, this.nova + Math.min(dmg, dmg + f.hp)); if (was < NOVA_FULL && this.nova >= NOVA_FULL) this.say({ t: 'novaready' });
+    if (f.hp <= 0) return; if (f.frozen > this.time && !quiet) dmg *= 1.5; if (f.kind === 'mortar') { if (f.mood === 'rise') return; if (!head) dmg *= 0.55; } f.hp -= dmg; if (!quiet) { f.hurtAt = this.time; this.say({ t: 'hit', foe: f, dmg, head, x, y, z }); if (this.mods.burn && this.arms.hand === 'ember' && this.arms.spell === 'ember') f.burn = this.mods.burn; }
+    const was = this.nova; this.nova = Math.min(NOVA_FULL, this.nova + Math.min(dmg, dmg + f.hp) * (1 + this.mods.nova)); if (was < NOVA_FULL && this.nova >= NOVA_FULL) this.say({ t: 'novaready' });
     if (f.hp > 0) return; f.hp = 0; this.say({ t: 'kill', foe: f, head }); this.kills++; this.gain(SORTS[f.kind].xp); this.survival?.scored(this, SORTS[f.kind].xp); if (this.rand() < (f.kind === 'brute' ? 1 : f.kind === 'nib' ? 0.16 : 0.32)) { this.hearts.push({ x: f.x, y: f.y + 0.6, z: f.z, vy: 5, until: this.time + 14 }); this.say({ t: 'heart', taken: false }); } this.player.hp = Math.min(this.player.max, this.player.hp + this.mods.leech);
     if (this.mods.pop && head) this.boom(f.x, f.y + f.h * 0.7, f.z, this.mods.pop, 4, 0, 0xffc23d, true, f);
   }
-  hurt(dmg: number, x: number, z: number) { const p = this.player; if (this.down || p.dash > 0) return; dmg *= 1 - this.mods.guard; p.hp -= dmg; p.hurtAt = this.time; this.say({ t: 'hurt', dmg, x, z }); if (p.hp <= 0) { p.hp = 0; this.down = true; this.say({ t: 'down' }); } }
+  hurt(dmg: number, x: number, z: number) { const p = this.player; if (this.down || p.dash > 0) return; dmg *= 1 - this.mods.guard; p.hp -= dmg; p.hurtAt = this.time; this.say({ t: 'hurt', dmg, x, z }); if (p.hp <= 0 && this.spare > 0) { this.spare--; p.hp = p.max * 0.5; p.vy = 8; p.ground = false; this.say({ t: 'revive' }); for (const f of this.foes) { const d = Math.hypot(f.x - p.x, f.z - p.z); if (d < 9 && !BOSSES.has(f.kind)) { f.vx += (f.x - p.x) / Math.max(d, 1) * 10; f.vz += (f.z - p.z) / Math.max(d, 1) * 10; f.vy = 5; f.ground = false; } } return; } if (p.hp <= 0) { p.hp = 0; this.down = true; this.say({ t: 'down' }); } }
 
   // ---- wall and nova
   private powers(i: Input) {
     const p = this.player, v = this.voxels; this.wallWait = Math.max(0, this.wallWait - DT);
     if (i.wall && !this.wallWait) {
       const s = Math.sin(p.yaw), c = Math.cos(p.yaw), n = Math.abs(s) > Math.abs(c), cx = Math.floor(p.x - s * 3), cz = Math.floor(p.z - c * 3); let any = false;
-      for (let a = -2; a <= 2; a++) { const x = cx + (n ? 0 : a), z = cz + (n ? a : 0), y = v.floor(x + 0.5, p.y + 1.5, z + 0.5); if (y < 0 || y < p.y - 3) continue; for (let j = y; j < y + 3; j++) if (!v.solid(x, j, z) && !this.foes.some((f) => Math.abs(f.x - x - 0.5) < f.r + 0.5 && Math.abs(f.z - z - 0.5) < f.r + 0.5 && f.y < j + 1 && f.y + f.h > j)) { v.set(x, j, z, SPARK); this.walls.push({ x, y: j, z, until: this.time + WALL_LIFE }); any = true; } }
+      const span = this.mods.sail ? 3 : 2; for (let a = -span; a <= span; a++) { const x = cx + (n ? 0 : a), z = cz + (n ? a : 0), y = v.floor(x + 0.5, p.y + 1.5, z + 0.5); if (y < 0 || y < p.y - 3) continue; for (let j = y; j < y + 3; j++) if (!v.solid(x, j, z) && !this.foes.some((f) => Math.abs(f.x - x - 0.5) < f.r + 0.5 && Math.abs(f.z - z - 0.5) < f.r + 0.5 && f.y < j + 1 && f.y + f.h > j)) { v.set(x, j, z, SPARK); this.walls.push({ x, y: j, z, until: this.time + WALL_LIFE * (this.mods.sail ? 2 : 1) }); any = true; } }
       if (any) { this.wallWait = WALL_REST; this.say({ t: 'wall', x: cx + 0.5, y: p.y, z: cz + 0.5 }); }
     }
     if (this.walls.length && this.walls[0].until < this.time) { const now = this.walls.filter((w) => w.until < this.time); this.walls = this.walls.filter((w) => w.until >= this.time); for (const w of now) if (v.get(w.x, w.y, w.z) === SPARK) v.set(w.x, w.y, w.z, AIR); this.say({ t: 'wallgone' }); }
-    if (i.nova && this.nova >= NOVA_FULL) { this.nova = 0; this.say({ t: 'nova' }); for (const f of [...this.foes]) { const d = Math.hypot(f.x - p.x, f.y - p.y, f.z - p.z); if (d < 16) { if (f.kind === 'mortar') { this.wound(f, 260, true, f.x, f.y + 3, f.z); continue; } f.vx += (f.x - p.x) / Math.max(d, 1) * 9; f.vz += (f.z - p.z) / Math.max(d, 1) * 9; f.vy = 6; this.wound(f, 140, false, f.x, f.y + f.h / 2, f.z); } } this.nova = 0; this.bolts = this.bolts.filter((b) => b.mine); }
+    if (i.nova && this.nova >= NOVA_FULL) { this.nova = 0; this.say({ t: 'nova' }); for (const f of [...this.foes]) { const d = Math.hypot(f.x - p.x, f.y - p.y, f.z - p.z); if (d < 16) { if (BOSSES.has(f.kind)) { this.wound(f, 260, true, f.x, f.y + 3, f.z); continue; } f.vx += (f.x - p.x) / Math.max(d, 1) * 9; f.vz += (f.z - p.z) / Math.max(d, 1) * 9; f.vy = 6; this.wound(f, 140, false, f.x, f.y + f.h / 2, f.z); } } this.nova = 0; this.bolts = this.bolts.filter((b) => b.mine); }
   }
 }

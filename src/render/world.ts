@@ -1,6 +1,6 @@
 /** Draws the ground, the sky and what is far away. Everything outside the waves of colour is grey. */
 import * as THREE from 'three';
-import { noise } from '../sim/sunbreak.ts';
+import { noise } from '../sim/build.ts';
 import { CHUNK, SX, SZ, type Voxels } from '../sim/voxels.ts';
 import { mesh, type Shape } from './mesher.ts';
 import { MOODS, type Mood } from './moods.ts';

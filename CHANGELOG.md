@@ -2,6 +2,16 @@
 
 Versions are X.Y.Z: X breaks saves or changes the game, Y adds a feature, Z fixes one.
 
+## 0.3.0
+
+Reasons to explore.
+
+- People the Hush put to sleep: wake them, hear their story, and do the job some of them ask for. Four kinds: gather, light, race and hunt.
+- Treasure: chests in the open, chests with an ambush and one that needs every prism. Twelve relics that change a rule for good, more health and more mana.
+- The wand can be made of four things: Ember, Volt, Rime and Thorn, each with a quick cast and a big one. Press 1 again to change.
+- A map of worlds, a page of story before each one, a journal (Tab), and a journey that is saved at every beacon.
+- Jumping ahead to an island whose bridge is not built brings you back.
+
 ## 0.2.0
 
 A new look. The world still breaks block by block, but it no longer looks like a grid.

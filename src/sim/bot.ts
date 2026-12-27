@@ -1,5 +1,5 @@
 /** A player made of rules, to measure the game: `good` leads its shots and moves; `casual` is slow, misses and stands around. */
-import { FIREBALL_COST, GUNS } from './arms.ts';
+import { GUNS } from './arms.ts';
 import { heart, type Foe } from './foe.ts';
 import type { Game } from './game.ts';
 import { Nav } from './nav.ts';
@@ -13,17 +13,17 @@ export class Bot {
     let best: Foe | null = null, bd = 60; for (const f of g.foes) { const d = Math.hypot(f.x - p.x, f.y - p.y, f.z - p.z); if (d < bd && v.sees(p.x, ey, p.z, f.x, f.y + f.h * 0.6, f.z)) { bd = d; best = f; } }
     if (best && best.id !== this.target) { this.target = best.id; this.seen = t; }
     const toGoal = Math.hypot(goal.x - p.x, goal.z - p.z), w = this.nav.way(p.x, p.y, p.z); let wx = 0, wz = 0;
-    if (s?.lighting ? toGoal > 8 : !best || bd > 24 || (s && s.zone < 3 && toGoal > 20 && this.good)) { if (w) { wx = w.x; wz = w.z; } else if (toGoal > 3) { wx = (goal.x - p.x) / toGoal; wz = (goal.z - p.z) / toGoal; } }
-    if (best) { const dx = (p.x - best.x) / bd, dz = (p.z - best.z) / bd, back = bd < (best.kind === 'mortar' ? 10 : 6) ? 0.9 : 0, k = this.good ? 0.9 : 0.55; const mx = -dz * this.side * k + dx * back, mz = dx * this.side * k + dz * back; if (v.floor(p.x + mx * 1.6, p.y + 1, p.z + mz * 1.6) > p.y - 3) { wx += mx; wz += mz; } }
+    if (s?.lighting ? toGoal > 8 : !best || bd > 24 || (s && s.zone < s.last && toGoal > 20 && this.good)) { if (w) { wx = w.x; wz = w.z; } else if (toGoal > 3) { wx = (goal.x - p.x) / toGoal; wz = (goal.z - p.z) / toGoal; } }
+    if (best) { const dx = (p.x - best.x) / bd, dz = (p.z - best.z) / bd, back = bd < (best.max > 1000 ? 10 : 6) ? 0.9 : 0, k = this.good ? 0.9 : 0.55; const mx = -dz * this.side * k + dx * back, mz = dx * this.side * k + dz * back; if (v.floor(p.x + mx * 1.6, p.y + 1, p.z + mz * 1.6) > p.y - 3) { wx += mx; wz += mz; } }
     // a careful person does not walk into lava or off the edge
     const n = Math.hypot(wx, wz); if (n > 0.1) { const fx = p.x + wx / n * 1.1, fz = p.z + wz / n * 1.1, fl = v.floor(fx, p.y + 1.2, fz); if ((fl < 0 && !v.solid(Math.floor(fx), Math.floor(p.y + 1.2), Math.floor(fz))) || v.get(Math.floor(fx), fl - 1, Math.floor(fz)) === 10) { if (w && !best) { wx = w.x; wz = w.z; } else { wx = -wx * 0.5; wz = -wz * 0.5; this.side *= -1; } } }
     if (!s && !best && g.foes.length) { const q = g.foes[0]; const n = Math.max(1, Math.hypot(q.x - p.x, q.z - p.z)); if (toGoal < 14) { wx = (q.x - p.x) / n; wz = (q.z - p.z) / n; } }
     let yaw = Math.hypot(wx, wz) > 0.1 ? Math.atan2(-wx, -wz) : p.yaw, pitch = 0;
     if (best) {
-      const a = g.arms, gun = GUNS[a.hand], speed = gun.speed || 1e4, c = best.kind === 'mortar' ? heart(best) : { x: best.x, y: best.y + best.h * (this.good ? 0.72 : 0.55), z: best.z }, lead = this.good ? bd / speed : bd / speed * 0.4, miss = this.good ? 0.016 : 0.055, x = c.x + best.vx * lead - p.x, z = c.z + best.vz * lead - p.z;
-      yaw = Math.atan2(-x, -z) + this.wobble * miss; pitch = Math.atan2(c.y - ey + (a.hand === 'ember' ? bd / speed * bd / speed : 0), Math.hypot(x, z)) + this.wobble * miss * 0.6;
-      const ready = t - this.seen > (this.good ? 0.25 : 0.65); if (ready) { if (a.hand === 'ember' && this.good && a.mana > FIREBALL_COST + 5 && bd > 5 && (best.kind === 'brute' || best.kind === 'mortar' || a.charge)) i.alt = a.charge < 0.98; else i.fire = gun.auto || Math.floor(t * (this.good ? 9 : 5)) % 2 === 0; }
-      const want = a.hand === 'ember' && a.mana < 12 ? (a.owned.includes('rattle') ? 3 : 2) : a.hand !== 'ember' && a.mana > 95 && a.reload > 0 ? 1 : 0; if (want) i.swap = want; i.nova = g.foes.length > 3 || best.kind === 'mortar';
+      const a = g.arms, gun = GUNS[a.hand], speed = (a.hand === 'ember' ? g.magic.speed : gun.speed) || 1e4, c = best.kind === 'mortar' ? heart(best) : { x: best.x, y: best.y + best.h * (this.good ? 0.72 : 0.55), z: best.z }, lead = this.good ? bd / speed : bd / speed * 0.4, miss = this.good ? 0.016 : 0.055, x = c.x + best.vx * lead - p.x, z = c.z + best.vz * lead - p.z;
+      yaw = Math.atan2(-x, -z) + this.wobble * miss; pitch = Math.atan2(c.y - ey + (a.hand === 'ember' ? bd / speed * bd / speed * g.magic.gravity / 2 : 0), Math.hypot(x, z)) + this.wobble * miss * 0.6;
+      const ready = t - this.seen > (this.good ? 0.25 : 0.65); if (ready) { if (a.hand === 'ember' && this.good && a.mana > g.bigCost + 5 && bd > 5 && (best.max > 150 || a.charge)) i.alt = a.charge < 0.98; else i.fire = gun.auto || Math.floor(t * (this.good ? 9 : 5)) % 2 === 0; }
+      const want = a.hand === 'ember' && a.mana < 12 ? (a.owned.includes('rattle') ? 3 : 2) : a.hand !== 'ember' && a.mana > 95 && a.reload > 0 ? 1 : 0; if (want) i.swap = want; i.nova = g.foes.length > 3 || best.max > 1000;
       const danger = g.bolts.some((b) => !b.mine && Math.hypot(b.x - p.x, b.z - p.z) < 4) || (best.kind === 'nib' && best.mood === 'warn' && bd < 3); i.dash = danger && (this.good || g.rand() < 0.01); i.wall = this.good && p.hp < 40 && bd > 8;
     }
     const eye = g.foes.find((f) => f.beam); if (eye && this.good) { const dx = p.x - eye.x, dz = p.z - eye.z, d = Math.hypot(dx, dz), a = Math.atan2(-dx, -dz) - eye.yaw, side = Math.sin(a) > 0 ? 1 : -1; const mx = dz / d * side, mz = -dx / d * side; if (v.floor(p.x + mx * 2, p.y + 1, p.z + mz * 2) > p.y - 3) { wx = mx; wz = mz; } }
