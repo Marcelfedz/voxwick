@@ -5,7 +5,7 @@
 import * as B from '../sim/blocks.ts';
 import { KINDS } from '../sim/blocks.ts';
 import { CHUNK, SX, SY, type Voxels } from '../sim/voxels.ts';
-import { BLADE, FACES, NEEDLES, PETAL } from './tiles.ts';
+import { BLADE, FACES, FERN, LEAVES, NEEDLES, PETAL } from './tiles.ts';
 // normal, then the four corners seen from outside, counter-clockwise from the bottom left
 const SIDES: [number[], number[][]][] = [
   [[1, 0, 0], [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]]], [[-1, 0, 0], [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]]],
@@ -17,12 +17,12 @@ const ALONG = SIDES.map(([, c]) => [[0, 1, 2].map((k) => c[1][k] - c[0][k]), [0,
 const SHADE = [0.36, 0.6, 0.82, 1];
 /** How much of a slope a kind makes of its steps, and how uneven its corners are. What is not here is built, and stays square. */
 const SOFT = new Float32Array(64), ROUGH = new Float32Array(64), LEVEL = new Float32Array(64).fill(1);
-for (const [k, s, r] of [[B.GRASS, 1, 0.24], [B.PATH, 1, 0.24], [B.DIRT, 1, 0.1], [B.STONE, 1, 0.2], [B.CORE, 1, 0.16], [B.LEAF, 1.15, 0.26], [B.BLOSSOM, 1.15, 0.26], [B.ROOF, 1, 0], [B.CLOTH, 0.9, 0], [B.LOG, 0.9, 0.05], [B.CRYSTAL, 1.2, 0.12], [B.SNOW, 1, 0.2], [B.GLACIER, 1.1, 0.16], [B.PINE, 1.1, 0.14], [B.BONE, 0.95, 0.03], [B.SAIL, 0.9, 0.05], [B.ICE, 0.6, 0]] as const) { SOFT[k] = s; ROUGH[k] = r; }
-LEVEL[B.GRASS] = LEVEL[B.PATH] = LEVEL[B.SNOW] = 0.25;
+for (const [k, s, r] of [[B.GRASS, 1, 0.24], [B.PATH, 1, 0.24], [B.DIRT, 1, 0.1], [B.STONE, 1, 0.2], [B.CORE, 1, 0.16], [B.LEAF, 1.15, 0.26], [B.BLOSSOM, 1.15, 0.26], [B.ROOF, 1, 0], [B.CLOTH, 0.9, 0], [B.LOG, 0.9, 0.05], [B.CRYSTAL, 1.2, 0.12], [B.SNOW, 1, 0.2], [B.GLACIER, 1.1, 0.16], [B.PINE, 1.1, 0.14], [B.BONE, 0.95, 0.03], [B.SAIL, 0.9, 0.05], [B.ICE, 0.6, 0], [B.MOSS, 1, 0.24], [B.ROOT, 1.05, 0.14], [B.FROND, 1.15, 0.28], [B.MUSH, 1.2, 0.04], [B.GIRDER, 0.95, 0]] as const) { SOFT[k] = s; ROUGH[k] = r; }
+LEVEL[B.GRASS] = LEVEL[B.PATH] = LEVEL[B.SNOW] = LEVEL[B.MOSS] = 0.25;
 /** `level` keeps the ups and downs small where people walk. */
 export const soften = (kind: number, soft: number, rough: number, level = 1) => { SOFT[kind] = soft; ROUGH[kind] = rough; LEVEL[kind] = level; };
 /** What grows on top of a kind: picture, how many, how tall, how wide. */
-const GROWS: Record<number, [number, number, number, number]> = { [B.GRASS]: [BLADE, 10, 0.27, 0.042] };
+const GROWS: Record<number, [number, number, number, number]> = { [B.GRASS]: [BLADE, 10, 0.27, 0.042], [B.MOSS]: [FERN, 7, 0.46, 0.06] };
 export const grows = (kind: number, picture: number, many: number, tall: number, wide: number) => { GROWS[kind] = [picture, many, tall, wide]; };
 const rnd = (x: number, y: number, z: number, s: number) => { let h = Math.imul(x * 73856093 ^ y * 19349663 ^ z * 83492791 ^ s * 2654435761, 1274126177); h ^= h >>> 13; h = Math.imul(h, 2246822519); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 export interface Shape { pos: Float32Array; nor: Int8Array; uv: Float32Array; info: Float32Array; rim: Uint8Array; idx: Uint32Array }
@@ -65,7 +65,7 @@ export function mesh(v: Voxels, chunk: number): { solid: Shape; plants: Shape } 
       if (dark[0] + dark[2] > dark[1] + dark[3]) out.idx.push(base, base + 1, base + 2, base, base + 2, base + 3); else out.idx.push(base, base + 1, base + 3, base + 1, base + 2, base + 3);
       const crop = f === 2 ? GROWS[kind] : undefined, light = (dark[0] + dark[1] + dark[2] + dark[3]) / 4;
       if (crop) { const [picture, many, tall, wide] = crop, thick = rnd(x >> 2, 0, z >> 2, 5) * 0.8 + rnd(x, 1, z, 6) * 0.7; for (let i = 0; i < Math.round(many * thick); i++) { const u = rnd(x, i, z, 7), w = rnd(x, i, z, 8), o00 = at(x, y + 1, z), o10 = at(x + 1, y + 1, z), o01 = at(x, y + 1, z + 1), o11 = at(x + 1, y + 1, z + 1), mix = (k: number) => (corner[o00 + k] * (1 - u) + corner[o10 + k] * u) * (1 - w) + (corner[o01 + k] * (1 - u) + corner[o11 + k] * u) * w, r = rnd(x, i, z, 9) * 6.28, h = tall * (0.55 + rnd(x, i, z, 10) * 0.9); green.blade(mix(0), mix(1) - 0.02, mix(2), Math.cos(r), Math.sin(r), h, h * 0.45 * (rnd(x, i, z, 11) - 0.5), wide, picture, light, glow, rnd(x, i, z, 12) * 0.98 + 0.01); } }
-      if (kind === B.LEAF || kind === B.BLOSSOM || kind === B.PINE) for (let i = 0; i < 2; i++) { const r = rnd(x * 7 + f, y, z, i) * 6.28, u = rnd(x, y * 7 + f, z, i + 3), w = rnd(x, y, z * 7 + f, i + 5), p = [0, 1, 2].map((k) => corners[0][k] + right[k] * u + up[k] * w), tilt = [n[0] * 0.6 + (rnd(x, y, z, r + 1) - 0.5) * 0.9, n[1] * 0.6 - 0.12, n[2] * 0.6 + (rnd(x, y, z, r + 2) - 0.5) * 0.9]; green.blade(x + p[0] - n[0] * 0.24, y + p[1] - n[1] * 0.24, z + p[2] - n[2] * 0.24, Math.cos(r), Math.sin(r), 0.62, 0.1, 0.17, kind === B.LEAF ? PETAL : kind === B.PINE ? NEEDLES : PETAL + 1, light, 0, rnd(x, y, z, i + f * 3) * 0.98 + 0.01, tilt); }
+      if (kind === B.LEAF || kind === B.BLOSSOM || kind === B.PINE || kind === B.FROND) for (let i = 0; i < 2; i++) { const r = rnd(x * 7 + f, y, z, i) * 6.28, u = rnd(x, y * 7 + f, z, i + 3), w = rnd(x, y, z * 7 + f, i + 5), p = [0, 1, 2].map((k) => corners[0][k] + right[k] * u + up[k] * w), tilt = [n[0] * 0.6 + (rnd(x, y, z, r + 1) - 0.5) * 0.9, n[1] * 0.6 - 0.12, n[2] * 0.6 + (rnd(x, y, z, r + 2) - 0.5) * 0.9]; green.blade(x + p[0] - n[0] * 0.24, y + p[1] - n[1] * 0.24, z + p[2] - n[2] * 0.24, Math.cos(r), Math.sin(r), 0.62, 0.1, 0.17, kind === B.LEAF ? PETAL : kind === B.PINE ? NEEDLES : kind === B.FROND ? LEAVES : PETAL + 1, light, 0, rnd(x, y, z, i + f * 3) * 0.98 + 0.01, tilt); }
     }
   }
   return { solid: out.done(), plants: green.done() };

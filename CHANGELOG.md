@@ -2,6 +2,16 @@
 
 Versions are X.Y.Z: X breaks saves or changes the game, Y adds a feature, Z fixes one.
 
+## 0.5.0
+
+World 3 of 6: Rustroot.
+
+- The crater of a star freighter, a canopy with bridges between giant trees, the open hold of the ship, and a greenhouse.
+- Two new enemies: the Pod, rooted, that spits three seeds, and the Hopper, that lands where you were.
+- The Gardener: shut until its three bulbs are broken. Vines to jump, roots, seeds.
+- Six people, four jobs, four chests, five prisms, and the page that changes what the story is about.
+- Standing right under a slam no longer avoids it.
+
 ## 0.4.0
 
 World 2 of 6: Glasswater.

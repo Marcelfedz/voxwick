@@ -1,8 +1,8 @@
 {
   "name": "voxwick",
   "private": true,
-  "version": "0.4.0",
-  "description": "A first-person shooter in a breakable block world: wands, blasters and beacons that bring the colour back",
+  "version": "0.5.0",
+  "description": "A first-person shooter with magic: three worlds to wake, a wand that learns, people to help and guardians to free",
   "type": "module",
   "scripts": {
     "dev": "vite",
