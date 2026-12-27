@@ -27,7 +27,7 @@ const size = () => { camera.aspect = hands.camera.aspect = innerWidth / innerHei
 
 // ---- keys and mouse; a press between two steps must not be lost
 const keys = new Set<string>(), taps = new Set<string>(); let bot: import('./sim/bot.ts').Bot | null = null, yaw = 0, pitch = 0, swap = 0, last = 0, left = 0, time = 0, manual = false, tilt = 0, punch = 0, fov = FOV;
-addEventListener('keydown', (e) => { if (e.repeat) return; keys.add(e.code); taps.add(e.code); if (/^Digit[1-4]$/.test(e.code)) swap = +e.code[5]; if (['Space', 'Tab'].includes(e.code)) e.preventDefault(); if (e.code === 'Tab' && menu.screen === 'play' && !manual) document.exitPointerLock(); }); addEventListener('keyup', (e) => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
+addEventListener('keydown', (e) => { if (e.repeat) return; keys.add(e.code); taps.add(e.code); if (/^Digit[1-5]$/.test(e.code)) swap = +e.code[5]; if (['Space', 'Tab'].includes(e.code)) e.preventDefault(); if (e.code === 'Tab' && menu.screen === 'play' && !manual) document.exitPointerLock(); }); addEventListener('keyup', (e) => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
 canvas.addEventListener('mousedown', (e) => { if (!document.pointerLockElement) { if (menu.screen === 'play') void lock(); return; } keys.add('m' + e.button); taps.add('m' + e.button); }); addEventListener('mouseup', (e) => keys.delete('m' + e.button)); addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('wheel', (e) => { swap = e.deltaY > 0 ? 10 : -10; }, { passive: true });
 addEventListener('mousemove', (e) => { if (!document.pointerLockElement) return; const k = 0.0021 * settings.sense * fov / FOV; yaw += e.movementX * k; pitch += e.movementY * k; });

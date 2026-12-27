@@ -2,6 +2,16 @@
 
 Versions are X.Y.Z: X breaks saves or changes the game, Y adds a feature, Z fixes one.
 
+## 0.4.0
+
+World 2 of 6: Glasswater.
+
+- A landing with a lighthouse, a fleet caught in the ice, the bones of a whale, and the frozen eye of the sea, under an aurora. Ice is slippery, and slides go further on it.
+- Two new enemies: the Skimmer, that runs straight and crashes, and the Chime, whose song protects the others.
+- The Tidewright: spikes, tides, hail, and a dive that comes up under your feet.
+- A fifth shape for the Spark: Drum, nine bolts at once.
+- Six people, five jobs, four chests, five prisms, and the second page of the diary.
+
 ## 0.3.0
 
 Reasons to explore.

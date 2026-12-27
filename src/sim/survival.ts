@@ -3,7 +3,7 @@ import { SPARK } from './blocks.ts';
 import type { Kind } from './foe.ts';
 import type { Game } from './game.ts';
 import { SX, SY } from './voxels.ts';
-const COST: [Kind, number, number][] = [['nib', 1, 1], ['husk', 2, 1], ['seer', 3, 3], ['brute', 6, 4]]; const REST = 6, CROWD = 9;
+const COST: [Kind, number, number][] = [['nib', 1, 1], ['husk', 2, 1], ['seer', 3, 3], ['brute', 6, 4], ['skimmer', 3, 5], ['chime', 4, 7]]; const REST = 6, CROWD = 9;
 export class Survival {
   private busy = false; wave = 0; score = 0; streak = 0; private streakAt = -9; rest = 3; queue: Kind[] = []; private next = 0; private whole: Uint8Array | null = null; private mend: number[] = []; seconds = 0;
   get times() { return 1 + Math.min(4, Math.floor(this.streak / 4)); }
@@ -11,12 +11,12 @@ export class Survival {
   scored(g: Game, xp: number) { this.streak = g.time - this.streakAt < 4.5 ? this.streak + 1 : 1; this.streakAt = g.time; this.score += xp * 10 * this.times; }
   begin(g: Game) { this.whole = g.voxels.data.slice(); }
   /** Who comes in wave n, in the order they appear. */
-  static band(n: number, rand: () => number) { let budget = 6 + n * 4; const out: Kind[] = []; while (budget > 0) { const can = COST.filter(([, c, from]) => c <= budget && n >= from), [k, c] = can[Math.floor(rand() * can.length)]; if (k === 'brute' && out.filter((o) => o === 'brute').length > n / 4) { budget--; continue; } out.push(k); budget -= c; } return out; }
+  static band(n: number, rand: () => number) { let budget = 6 + n * 4; const out: Kind[] = []; while (budget > 0) { const can = COST.filter(([, c, from]) => c <= budget && n >= from), [k, c] = can[Math.floor(rand() * can.length)]; if ((k === 'brute' || k === 'chime') && out.filter((o) => o === k).length > n / 4) { budget--; continue; } out.push(k); budget -= c; } return out; }
   step(g: Game, dt: number) {
     const v = g.voxels, c = g.realm.islands[1]; this.seconds += dt; if (g.time - this.streakAt > 4.5) this.streak = 0;
     if (this.mend.length) for (let k = 0; k < 14 && this.mend.length; k++) { const i = this.mend.pop()!, y = i % SY, r = (i - y) / SY, x = r % SX, z = (r - x) / SX, near = (b: { x: number; y: number; z: number; r: number; h: number }) => Math.abs(b.x - x - 0.5) < b.r + 0.6 && Math.abs(b.z - z - 0.5) < b.r + 0.6 && b.y < y + 1 && b.y + b.h > y; if (near(g.player) || g.foes.some(near)) continue; v.set(x, y, z, this.whole![i]); }
-    if (!this.busy) { this.rest -= dt; if (this.rest > 0) return; this.wave++; this.busy = true; this.queue = Survival.band(this.wave, () => g.rand()); this.rest = REST; g.fierce = Math.min(1.7, 1 + this.wave * 0.035); g.harsh = Math.min(2, 0.9 + this.wave * 0.05); g.tough = 1 + (this.wave - 1) * 0.07; if (this.wave === 2) g.learn('rattle'); if (this.wave === 4) g.learn('longlight'); g.say({ t: 'wave', n: this.wave }); return; }
-    if (this.queue.length && g.foes.length < CROWD && g.time > this.next) { const k = this.queue.shift()!; this.next = g.time + 0.55; const q = g.openSpot(c.x, c.z, c.y, 7, 22, k === 'brute' ? 1 : 0.5, 9); if (q) g.spawn(k, q.x, k === 'seer' ? q.y + 5 : q.y, q.z); else this.queue.push(k); }
+    if (!this.busy) { this.rest -= dt; if (this.rest > 0) return; this.wave++; this.busy = true; this.queue = Survival.band(this.wave, () => g.rand()); this.rest = REST; g.fierce = Math.min(1.7, 1 + this.wave * 0.035); g.harsh = Math.min(2, 0.9 + this.wave * 0.05); g.tough = 1 + (this.wave - 1) * 0.07; if (this.wave === 2) g.learn('rattle'); if (this.wave === 4) g.learn('longlight'); if (this.wave === 6) g.learn('drum'); g.say({ t: 'wave', n: this.wave }); return; }
+    if (this.queue.length && g.foes.length < CROWD && g.time > this.next) { const k = this.queue.shift()!; this.next = g.time + 0.55; const q = g.openSpot(c.x, c.z, c.y, 7, 22, k === 'brute' ? 1 : 0.5, 9); if (q) g.spawn(k, q.x, k === 'seer' || k === 'chime' ? q.y + 4 : q.y, q.z); else this.queue.push(k); }
     if (!this.queue.length && !g.foes.length) { this.busy = false; g.say({ t: 'cleared', n: this.wave }); this.score += this.wave * 100; g.player.hp = Math.min(g.player.max, g.player.hp + 30); const now = v.data, was = this.whole!; for (let i = 0; i < now.length; i++) if (now[i] !== was[i] && now[i] !== SPARK) this.mend.push(i); }
   }
 }
