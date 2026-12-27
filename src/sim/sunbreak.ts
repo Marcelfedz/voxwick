@@ -77,6 +77,7 @@ export const SUNBREAK: Realm = {
     { id: 'post', name: 'Faster than the post', zone: 1, kind: 'race', time: 34, task: 'Through the rings', prize: { relic: 'bell' }, done: 'You beat the post! Pia pretends not to mind.', spots: [{ x: 48.5, y: 15.3, z: 129.5 }, { x: 56.5, y: 15.3, z: 120.5 }, { x: 70.5, y: 15.3, z: 120.5 }, { x: 70.5, y: 15.3, z: 108.5 }, { x: 55.5, y: 15.3, z: 109.5 }, { x: 40.5, y: 15.3, z: 109.5 }, { x: 30.5, y: 15.3, z: 109.5 }, { x: 30.5, y: 15.3, z: 120.5 }, { x: 42.5, y: 15.3, z: 120.5 }, { x: 48.5, y: 15.3, z: 133.5 }] },
     { id: 'cogs', name: 'An engine with no cogs', zone: 2, kind: 'gather', look: 'cog', task: 'Find the cogs', prize: { relic: 'heartwork' }, done: 'Three cogs, and Bram has already used them all on you.', spots: [{ x: 64.5, y: 25, z: 71.5 }, { x: 36.5, y: 25, z: 71.5 }, { x: 57.5, y: 18, z: 84.5 }] },
   ],
+  cast: ['husk', 'nib', 'brute', 'seer'],
   guards: [
     [['nib', 42, 164], ['nib', 54, 163], ['husk', 48, 156]],
     [['husk', 44, 128], ['husk', 53, 126], ['nib', 38, 122], ['nib', 58, 121], ['nib', 48, 114], ['husk', 30, 121], ['husk', 66, 120], ['seer', 48, 110]],

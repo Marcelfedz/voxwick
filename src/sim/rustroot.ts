@@ -70,16 +70,17 @@ export const RUSTROOT: Realm = {
     { id: 'swing', name: 'Before breakfast', zone: 1, kind: 'race', time: 40, task: 'Through the rings', prize: { relic: 'crown' }, done: 'Rolo made you a crown. It has thorns. He says that is the point.', spots: [{ x: 44.5, y: 15.3, z: 129.5 }, { x: 33.5, y: 15.3, z: 122.5 }, { x: 33.5, y: 22.3, z: 126.5 }, { x: 48.5, y: 20.3, z: 126.5 }, { x: 63.5, y: 22.3, z: 126.5 }, { x: 68.5, y: 22.3, z: 116.5 }, { x: 63.5, y: 22.3, z: 106.5 }, { x: 48.5, y: 20.3, z: 106.5 }, { x: 48.5, y: 15.3, z: 116.5 }] },
     { id: 'fuses', name: 'Is anyone there', zone: 2, kind: 'gather', look: 'fuse', task: 'Find the fuses', prize: { relic: 'blackbox' }, done: 'The recorder is open. It has only ever asked one question.', spots: [{ x: 35.5, y: 25, z: 77.5 }, { x: 61.5, y: 25, z: 66.5 }, { x: 26.5, y: 18, z: 77.5 }, { x: 39.5, y: 18, z: 79.5 }] },
   ],
+  cast: ['trooper', 'digger', 'warden', 'sapper'],
   guards: [
-    [['pod', 41, 162], ['hopper', 48, 160], ['nib', 54, 163]], [['pod', 40, 122], ['pod', 58, 122], ['hopper', 48, 124], ['hopper', 53, 110], ['chime', 48, 114], ['husk', 44, 112], ['seer', 48, 108], ['skimmer', 48, 118]],
-    [['brute', 48, 72], ['pod', 42, 68], ['pod', 54, 66], ['hopper', 45, 74], ['hopper', 52, 72], ['chime', 48, 66], ['seer', 50, 63]], [],
+    [['pod', 41, 162], ['hopper', 48, 160], ['digger', 54, 163]], [['pod', 40, 122], ['pod', 58, 122], ['hopper', 48, 124], ['hopper', 53, 110], ['trooper', 48, 114], ['trooper', 44, 112], ['sapper', 48, 108], ['sapper', 48, 118]],
+    [['warden', 48, 72], ['pod', 42, 68], ['pod', 54, 66], ['hopper', 45, 74], ['hopper', 52, 72], ['trooper', 48, 66], ['sapper', 50, 63]], [],
   ],
   bands: [
-    [{ after: 1, who: { hopper: 1, nib: 2 } }, { after: 8, who: { pod: 2 } }, { after: 15, who: { hopper: 2, nib: 2 } }],
-    [{ after: 1, who: { hopper: 2, husk: 1 } }, { after: 10, who: { pod: 2, chime: 1 } }, { after: 20, who: { skimmer: 2, seer: 1 } }, { after: 28, who: { brute: 1, hopper: 2 } }],
-    [{ after: 1, who: { pod: 2, nib: 3 } }, { after: 10, who: { hopper: 3 } }, { after: 19, who: { brute: 1, chime: 1, seer: 1 } }, { after: 29, who: { hopper: 2, pod: 2 } }, { after: 36, who: { brute: 1, nib: 2 } }], [],
+    [{ after: 1, who: { hopper: 1, digger: 2 } }, { after: 8, who: { pod: 2 } }, { after: 15, who: { hopper: 2, digger: 2 } }],
+    [{ after: 1, who: { hopper: 2, trooper: 1 } }, { after: 10, who: { pod: 2, trooper: 1 } }, { after: 20, who: { sapper: 2, trooper: 1 } }, { after: 28, who: { warden: 1, hopper: 2 } }],
+    [{ after: 1, who: { pod: 2, digger: 3 } }, { after: 10, who: { hopper: 3 } }, { after: 19, who: { warden: 1, trooper: 1, sapper: 1 } }, { after: 29, who: { hopper: 2, pod: 2 } }, { after: 36, who: { warden: 1, digger: 2 } }], [],
   ],
-  lighting: [24, 38, 44, 6], reach: [33, 52, 40, 340], gifts: [null, null, null, null], boss: { kind: 'gardener', name: 'The Gardener', task: 'Break the bulbs, then the heart', at: { x: 48.5, y: 18, z: 26.5 } }, spell: 'volt', tough: 1.7, harsh: 1.4, low: -8, next: 'neonhollow',
+  lighting: [24, 38, 44, 6], reach: [33, 52, 40, 340], gifts: [null, null, null, null], boss: { kind: 'gardener', name: 'The Gardener', task: 'Break the bulbs, then the heart', at: { x: 48.5, y: 18, z: 26.5 } }, spell: 'volt', tough: 1.7, harsh: 1.52, low: -8, next: 'neonhollow',
   page: 'Day 112. The lantern asked me if it hurts them. I said no. It has stopped asking. I think I will leave it here, where it is warm.',
   lines: {
     start: [say('r_start1', 'It smells of... what does it smell of? I am a lantern. Tell me.'), say('r_start2', 'This was a ship. It was going to be a garden somewhere else.')], shoot: [say('r_shoot', 'Hoppers! They land where you WERE. So do not be there. And jump when the ground does.')], folk: [say('r_folk', 'One of the crew. Still at their post. Hold G.')],

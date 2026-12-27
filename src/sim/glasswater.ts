@@ -77,16 +77,17 @@ export const GLASSWATER: Realm = {
     { id: 'glide', name: "Mika's loop", zone: 1, kind: 'race', time: 32, task: 'Through the rings', prize: { mana: 20 }, done: 'The grown-ups will never know.', spots: [{ x: 57.5, y: 13.3, z: 133.5 }, { x: 60.5, y: 13.3, z: 126.5 }, { x: 60.5, y: 13.3, z: 109.5 }, { x: 53.5, y: 13.3, z: 106.5 }, { x: 45.5, y: 13.3, z: 108.5 }, { x: 40.5, y: 13.3, z: 110.5 }, { x: 40.5, y: 13.3, z: 124.5 }, { x: 40.5, y: 13.3, z: 131.5 }, { x: 48.5, y: 13.3, z: 134.5 }] },
     { id: 'song', name: 'Three pieces of a song', zone: 2, kind: 'gather', look: 'seed', task: 'Find the song in the bones', prize: { relic: 'lodestone' }, done: 'Listen. It goes down, and down, and then up.', spots: [{ x: 34.5, y: 0, z: 71.5 }, { x: 58.5, y: 0, z: 71.5 }, { x: 26.5, y: 0, z: 71.5 }] },
   ],
+  cast: ['corsair', 'rimewing', 'drowned', 'skimmer'],
   guards: [
-    [['nib', 44, 164], ['skimmer', 48, 160], ['husk', 53, 162]], [['skimmer', 48, 126], ['skimmer', 44, 114], ['husk', 53, 122], ['husk', 42, 126], ['chime', 48, 116], ['nib', 54, 110], ['nib', 44, 108], ['seer', 48, 106]],
-    [['brute', 48, 70], ['chime', 48, 66], ['skimmer', 40, 72], ['skimmer', 56, 72], ['husk', 38, 66], ['husk', 58, 66], ['seer', 52, 62]], [],
+    [['rimewing', 44, 164], ['skimmer', 48, 160], ['corsair', 53, 162]], [['skimmer', 48, 126], ['skimmer', 44, 114], ['corsair', 53, 122], ['corsair', 42, 126], ['chime', 48, 116], ['rimewing', 54, 110], ['rimewing', 44, 108], ['rimewing', 48, 106]],
+    [['drowned', 48, 70], ['chime', 48, 66], ['skimmer', 40, 72], ['skimmer', 56, 72], ['corsair', 38, 66], ['corsair', 58, 66], ['rimewing', 52, 62]], [],
   ],
   bands: [
-    [{ after: 1, who: { skimmer: 1, nib: 2 } }, { after: 8, who: { husk: 2, skimmer: 1 } }, { after: 15, who: { nib: 4 } }],
-    [{ after: 1, who: { skimmer: 2, husk: 1 } }, { after: 10, who: { chime: 1, husk: 3 } }, { after: 20, who: { skimmer: 2, seer: 2 } }, { after: 28, who: { brute: 1, nib: 3 } }],
-    [{ after: 1, who: { chime: 1, nib: 4 } }, { after: 10, who: { skimmer: 3 } }, { after: 19, who: { brute: 1, chime: 1, husk: 1 } }, { after: 29, who: { seer: 2, skimmer: 2 } }, { after: 36, who: { brute: 1 } }], [],
+    [{ after: 1, who: { skimmer: 1, rimewing: 2 } }, { after: 8, who: { corsair: 2, skimmer: 1 } }, { after: 15, who: { rimewing: 4 } }],
+    [{ after: 1, who: { skimmer: 2, corsair: 1 } }, { after: 10, who: { chime: 1, corsair: 3 } }, { after: 20, who: { skimmer: 2, rimewing: 2 } }, { after: 28, who: { drowned: 1, rimewing: 3 } }],
+    [{ after: 1, who: { chime: 1, rimewing: 4 } }, { after: 10, who: { skimmer: 3 } }, { after: 19, who: { drowned: 1, chime: 1, corsair: 1 } }, { after: 29, who: { rimewing: 2, skimmer: 2 } }, { after: 36, who: { drowned: 1 } }], [],
   ],
-  lighting: [22, 36, 42, 6], reach: [33, 52, 40, 340], gifts: ['drum', null, null, null], boss: { kind: 'tidewright', name: 'The Tidewright', task: "Break the Hush behind the Tidewright's lamp", at: { x: 48.5, y: 15, z: 20.5 } }, spell: 'thorn', tough: 1.35, harsh: 1.05, low: 7, next: 'rustroot',
+  lighting: [22, 36, 42, 6], reach: [33, 52, 40, 340], gifts: ['drum', null, null, null], boss: { kind: 'tidewright', name: 'The Tidewright', task: "Break the Hush behind the Tidewright's lamp", at: { x: 48.5, y: 15, z: 20.5 } }, spell: 'thorn', tough: 1.35, harsh: 1.25, low: 7, next: 'rustroot',
   page: 'Day 40. The sea took a boat today. I asked it to hold its breath, and it did.',
   lines: {
     start: [say('g_start1', 'Brrr. I do not even have skin and I am cold.'), say('g_start2', 'The sea is not frozen, Wick. It is holding still. That is worse.')], shoot: [say('g_shoot', 'New ones! Skimmers. They run straight and they cannot stop. Be somewhere else.')], folk: [say('g_folk', 'Somebody fell asleep out here. Hold G. Quick, before I do too.')],

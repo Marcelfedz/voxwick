@@ -6,6 +6,7 @@ html, body { height: 100%; overflow: hidden; background: #9aa2b4; user-select: n
 #hud { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 6px rgb(20 14 40 / .75), 0 1px 1px var(--ink); }
 #hud strong, #hud small, #slots span, #goal span, #use, #menu h1, #menu h2, #menu h3, button, .keys dt, .score dd, kbd { font: var(--face); }
 kbd { opacity: .65; margin-right: 6px; }
+#wait { position: fixed; inset: 0; display: grid; place-items: center; font: var(--face); font-size: 34px; color: #fff1cc; background: #2a2247; }
 /* aiming */
 #cross { position: absolute; left: 50%; top: 50%; }
 #cross i { position: absolute; background: #fff; border-radius: 1px; box-shadow: 0 0 0 1px rgb(20 14 40 / .5); }
