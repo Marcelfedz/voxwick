@@ -2,6 +2,11 @@
 
 Versions are X.Y.Z: X breaks saves or changes the game, Y adds a feature, Z fixes one.
 
+## 0.6.0
+
+- Coins: foes, chests, prisms, jobs and survival waves give them, and the purse is saved. The forge, in the next version, is where they go.
+- The level bar is thicker and says how much is missing.
+
 ## 0.5.1
 
 - Trees look like trees: round trunks that bend and open into boughs, and crowns made of tufts of leaves. They still break piece by piece.
