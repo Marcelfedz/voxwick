@@ -2,13 +2,14 @@
 import { GUNS } from './arms.ts';
 import { heart, type Foe } from './foe.ts';
 import type { Game } from './game.ts';
+import { SKILLS } from './skills.ts';
 import { Nav } from './nav.ts';
 import { idle, type Input } from './player.ts';
 export class Bot {
   private nav = new Nav(); private at = 0; private side = 1; private flip = 0; private wobble = 0; private seen = 0; private target = 0; private stuck = 0; private lx = 0; private lz = 0; private good: boolean; private use = 0; /** Where it was a while ago; whoever goes nowhere tries another way. */ private old = { x: 0, z: 0, t: 0 }; private lostTill = 0; private lostTo = 0;
   constructor(good: boolean) { this.good = good; }
   act(g: Game): Input {
-    const i = idle(), p = g.player, t = g.time, s = g.story, goal = s ? s.goal : { x: 48.5, y: 14, z: 118.5 }, v = g.voxels; if (g.offer) { i.swap = 1 + Math.floor(g.offer.length * 0.99 * ((t * 7.3) % 1)); return i; } const ey = p.y + p.eye;
+    const i = idle(), p = g.player, t = g.time, s = g.story, goal = s ? s.goal : { x: 48.5, y: 14, z: 118.5 }, v = g.voxels; if (g.points) { const can = SKILLS.filter((q) => g.canGrow(q)); if (can.length) g.grow(can[Math.floor(g.rand() * can.length)].id); } const ey = p.y + p.eye;
     if (t > this.at) { this.at = t + 0.5; this.nav.fill(v, goal.x + (s ? 2 : 0), goal.y - 0.4, goal.z + (s ? 0 : 0), 20000); } if (t > this.flip) { this.flip = t + 0.6 + g.rand() * 0.9; this.side *= -1; this.wobble = (g.rand() - 0.5) * 2; }
     let best: Foe | null = null, bd = 60; for (const f of g.foes) { if (f.kind === 'gardener' && !f.open && g.foes.length > 1) continue; const d = Math.hypot(f.x - p.x, f.y - p.y, f.z - p.z); if (d < bd && v.sees(p.x, ey, p.z, f.x, f.y + f.h * 0.6, f.z)) { bd = d; best = f; } }
     if (best && best.id !== this.target) { this.target = best.id; this.seen = t; }

@@ -2,6 +2,14 @@
 
 Versions are X.Y.Z: X breaks saves or changes the game, Y adds a feature, Z fixes one.
 
+## 0.9.0
+
+Getting better, made simple.
+
+- A skill map instead of three cards at every level. Three paths, fifteen skills, one point per level: click a bright circle. Tab opens it, and every point can be taken back for free. Three new skills at the end of the paths.
+- The forge uses the same picture: an icon, its price, one sentence.
+- Levelling up no longer stops the fight. Older saves keep their skills.
+
 ## 0.8.0
 
 A cast for each world.

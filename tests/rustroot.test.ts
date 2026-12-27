@@ -4,7 +4,7 @@ import { Bot } from '../src/sim/bot.ts';
 import { Game } from '../src/sim/game.ts';
 import { idle, type Input } from '../src/sim/player.ts';
 const fresh = (z = 38, hp = 1e5) => { const g = new Game(undefined, 'rustroot'); Object.assign(g.player, { x: 48.5, y: 18, z, hp, max: hp }); return g; };
-const run = (g: Game, n: number, i: Partial<Input> = {}) => { for (let k = 0; k < n; k++) g.step({ ...idle(), ...i, swap: g.offer ? 1 : 0 }); };
+const run = (g: Game, n: number, i: Partial<Input> = {}) => { for (let k = 0; k < n; k++) g.step({ ...idle(), ...i }); };
 test('a good player can finish Rustroot', () => { const g = new Game('story', 'rustroot', { xp: 0, level: 12, taken: [['hot', 3], ['heart', 2], ['tuned', 2], ['coat', 1]], hands: ['rattle', 'longlight', 'drum'], spells: ['volt', 'rime', 'thorn'], spell: 'ember', relics: ['mitt'], hearts: 40, mana: 0 }), b = new Bot(true), s = g.story!; for (let k = 0; k < 60 * 600 && !s.won; k++) { g.step(b.act(g)); g.events = []; if (g.down) s.again(g); } assert.ok(s.won, s.task); });
 test('a hopper lands with a ring that a jump clears', () => { const g = fresh(), f = g.spawn('hopper', 48.5, 18, 29); let rings = 0; for (let k = 0; k < 400; k++) { run(g, 1); rings = Math.max(rings, g.quakes.length); } assert.ok(rings > 0); assert.ok(g.player.hp < 1e5); assert.ok(f.hp > 0); });
 test('a pod never moves', () => { const g = fresh(), f = g.spawn('pod', 48.5, 18, 28); run(g, 360); assert.ok(Math.hypot(f.x - 48.5, f.z - 28) < 0.2, `${f.x} ${f.z}`); assert.ok(g.player.hp < 1e5); });

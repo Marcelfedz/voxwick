@@ -10,14 +10,14 @@ Read this before changing anything. The story is in [STORY.md](STORY.md).
 
 A world is one file with a `Realm` in it (`src/sim/realm.ts` says what that needs): `sunbreak.ts` is the first. `story.ts` plays any of them, `realms.ts` lists them, `build.ts` has the tools to make islands, houses and trees, and `src/render/moods.ts` has its light. `tests/world.test.ts` runs on every world: it walks, jumps and flies the pads to prove that everyone and everything can be reached.
 
-`spells.ts` is the wand, `forge.ts` what coins buy (prices, marks and what the third and fifth change), `relics.ts` the treasure, `src/save.ts` what the browser keeps.
+`spells.ts` is the wand, `skills.ts` the skill map, `forge.ts` what coins buy (prices, marks and what the third and fifth change), `relics.ts` the treasure, `src/save.ts` what the browser keeps.
 
 ## After changing
 
 | Changed | Run |
 |---|---|
 | Rules, enemies, map | `npm test`, then `node tools/runs.ts good 1 4 story glasswater`, `casual 1 6 story glasswater`, and the same with `survival` at the end |
-| Pictures | `node tools/play.mjs` with `--arms`, `--cast`, `--foes=mortar`, `--story=3`, `--side` (people, chests, jobs), `--spells`, `--forge`, `--survival` or `--at=x:y:z:yaw`; `--realm=id` picks the world; `sh tools/sheet.sh s_ 4 480` joins the stills |
+| Pictures | `node tools/play.mjs` with `--arms`, `--cast`, `--foes=mortar`, `--story=3`, `--side` (people, chests, jobs), `--spells`, `--skills`, `--forge`, `--survival` or `--at=x:y:z:yaw`; `--realm=id` picks the world; `sh tools/sheet.sh s_ 4 480` joins the stills |
 | Screens, keys | `node tools/play.mjs --screens` |
 | Sound | `node tools/play.mjs --sound` |
 | Speed | `node tools/play.mjs --cost`; on a busy machine compare two builds in the same minute with `tools/compare.mjs` |
