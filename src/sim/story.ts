@@ -55,7 +55,7 @@ export class Story {
     const bands = r.bands[this.zone]; if (this.band < bands.length && this.clockAt >= bands[this.band].after) this.send(g, bands[this.band++].who, isle.beacon.x, isle.beacon.z);
     if (this.charge >= 1) this.light(g);
   }
-  private clear(g: Game) { for (const q of [...g.foes]) g.wound(q, 1e5, false, q.x, q.y, q.z, true); g.bolts = g.bolts.filter((q) => q.mine); g.marks = []; }
+  private clear(g: Game) { for (const q of [...g.foes]) g.wound(q, 1e5, false, q.x, q.y, q.z, true); g.bolts = g.bolts.filter((q) => q.mine); g.marks = []; g.sweeps = []; }
 
   // ---- people, jobs and chests
   private side(g: Game, dt: number, use: boolean, d: number) {
@@ -103,7 +103,7 @@ export class Story {
   }
   /** After a fall: back to the last beacon, with everything on this island as it was. */
   again(g: Game) {
-    this.falls++; this.left = Math.min(1, this.left + 0.12); const n = this.zone; g.foes = []; g.bolts = []; g.quakes = []; g.marks = []; g.gardens = []; g.down = false; g.spare = g.mods.revive; this.entered = n - 1; this.lighting = false; this.charge = 0; this.hold = 0; this.boss = 0; this.half = false; this.tasks = []; this.ambush = ''; this.tight = false; this.stand(g);
+    this.falls++; this.left = Math.min(1, this.left + 0.12); const n = this.zone; g.foes = []; g.bolts = []; g.quakes = []; g.marks = []; g.sweeps = []; g.gardens = []; g.down = false; g.spare = g.mods.revive; this.entered = n - 1; this.lighting = false; this.charge = 0; this.hold = 0; this.boss = 0; this.half = false; this.tasks = []; this.ambush = ''; this.tight = false; this.stand(g);
     for (const w of g.walls) if (g.voxels.get(w.x, w.y, w.z) === SPARK) g.voxels.set(w.x, w.y, w.z, AIR); g.walls = []; if (n === 0) this.told.delete('shoot'); this.lines = []; this.tell('fallen', true); while (this.building.length) this.plank(g, this.building.shift()!);
   }
   private stand(g: Game) { const n = this.zone, at = n ? this.realm.islands[n - 1] : null, s = this.realm.start, p = g.player; Object.assign(p, at ? { x: at.beacon.x + 0.5, y: at.y, z: at.beacon.z + (n === this.last ? 2.6 : -2.2) } : { x: s.x, y: s.y, z: s.z }, { vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, hp: p.max, dash: 0, slide: 0, launched: 0 }); p.y = Math.max(p.y, g.voxels.floor(p.x, p.y + 4, p.z)); p.safe = { x: p.x, y: p.y, z: p.z }; }

@@ -1,6 +1,6 @@
 /** What the Hush sends, and how it thinks. Every attack is announced before it lands. */
 import type { Game } from './game.ts';
-export type Kind = 'husk' | 'nib' | 'brute' | 'seer' | 'mortar' | 'dummy' | 'skimmer' | 'chime' | 'tidewright';
+export type Kind = 'husk' | 'nib' | 'brute' | 'seer' | 'mortar' | 'dummy' | 'skimmer' | 'chime' | 'tidewright' | 'pod' | 'hopper' | 'bulb' | 'gardener';
 export interface Sort { name: string; hp: number; r: number; h: number; speed: number; /** Seconds of warning before it attacks. */ warn: number; rest: number; dmg: number; near: number; far: number; xp: number; about: string }
 export const SORTS: Record<Kind, Sort> = {
   dummy: { name: 'Dummy', hp: 100, r: 0.4, h: 1.8, speed: 0, warn: 1, rest: 1, dmg: 0, near: 0, far: 0, xp: 0, about: '' },
@@ -12,14 +12,18 @@ export const SORTS: Record<Kind, Sort> = {
   skimmer: { name: 'Skimmer', hp: 74, r: 0.55, h: 1.15, speed: 4.4, warn: 0.75, rest: 1.8, dmg: 17, near: 5, far: 22, xp: 16, about: 'Runs in a straight line and cannot stop' },
   chime: { name: 'Chime', hp: 58, r: 0.55, h: 1.5, speed: 3.4, warn: 1, rest: 9, dmg: 0, near: 13, far: 30, xp: 24, about: 'Its song keeps the others whole' },
   tidewright: { name: 'Tidewright', hp: 2900, r: 1.6, h: 5.4, speed: 5.5, warn: 0.85, rest: 1.3, dmg: 17, near: 12, far: 60, xp: 500, about: 'Steers the ice' },
+  pod: { name: 'Pod', hp: 82, r: 0.6, h: 1.7, speed: 0, warn: 0.7, rest: 2.4, dmg: 13, near: 0, far: 26, xp: 18, about: 'Rooted, and spits three seeds' },
+  hopper: { name: 'Hopper', hp: 92, r: 0.6, h: 1.4, speed: 3.6, warn: 0.6, rest: 1.9, dmg: 15, near: 3, far: 15, xp: 20, about: 'Lands where you are standing' },
+  bulb: { name: 'Bulb', hp: 190, r: 0.95, h: 2.3, speed: 0, warn: 1, rest: 9, dmg: 0, near: 0, far: 0, xp: 20, about: 'Keeps the Gardener shut' },
+  gardener: { name: 'The Gardener', hp: 2700, r: 2.1, h: 6.6, speed: 0, warn: 0.9, rest: 0.9, dmg: 18, near: 0, far: 60, xp: 700, about: 'A plant that learned to fly a ship' },
 };
 export type Mood = 'rise' | 'move' | 'warn' | 'act' | 'fall';
-export interface Foe { id: number; kind: Kind; x: number; y: number; z: number; vx: number; vy: number; vz: number; r: number; h: number; ground: boolean; hp: number; max: number; yaw: number; born: number; hurtAt: number; burn: number; mood: Mood; /** Seconds left in this mood. */ left: number; rest: number; shots: number; side: number; stuck: number; plan: 'volley' | 'slam' | 'gaze' | 'call' | 'spikes' | 'tide' | 'hail' | 'dive' | ''; /** Out of reach below the ice. */ under: boolean; /** Last time a chime kept it from harm. */ sung: number; phase: number; pitch: number; beam: { x: number; y: number; z: number } | null; stride: number; /** Seconds without seeing Wick or getting any closer. */ lost: number; /** A name of its own, and how much bigger than its kind. */ name: string; grow: number; chill: number; /** Until when it is frozen, slowed or held. */ frozen: number; slow: number }
-export const makeFoe = (id: number, kind: Kind, x: number, y: number, z: number, now: number, tough = 1): Foe => { const s = SORTS[kind]; return { id, kind, x, y, z, vx: 0, vy: 0, vz: 0, r: s.r, h: s.h, ground: true, hp: s.hp * tough, max: s.hp * tough, yaw: 0, born: now, hurtAt: -9, burn: 0, mood: 'rise', left: s.hp > 1000 ? 2.4 : 0.9, rest: 0.5 + (id % 5) * 0.3, shots: 0, side: id % 2 ? 1 : -1, stuck: 0, plan: '', phase: 0, pitch: 0, beam: null, stride: 0, lost: 0, under: false, sung: -9, name: '', grow: 1, chill: 0, frozen: 0, slow: 0 }; };
+export interface Foe { id: number; kind: Kind; x: number; y: number; z: number; vx: number; vy: number; vz: number; r: number; h: number; ground: boolean; hp: number; max: number; yaw: number; born: number; hurtAt: number; burn: number; mood: Mood; /** Seconds left in this mood. */ left: number; rest: number; shots: number; side: number; stuck: number; plan: 'volley' | 'slam' | 'gaze' | 'call' | 'spikes' | 'tide' | 'hail' | 'dive' | 'sweep' | 'roots' | ''; /** The Gardener shows its heart. */ open: boolean; /** Out of reach below the ice. */ under: boolean; /** Last time a chime kept it from harm. */ sung: number; phase: number; pitch: number; beam: { x: number; y: number; z: number } | null; stride: number; /** Seconds without seeing Wick or getting any closer. */ lost: number; /** A name of its own, and how much bigger than its kind. */ name: string; grow: number; chill: number; /** Until when it is frozen, slowed or held. */ frozen: number; slow: number }
+export const makeFoe = (id: number, kind: Kind, x: number, y: number, z: number, now: number, tough = 1): Foe => { const s = SORTS[kind]; return { id, kind, x, y, z, vx: 0, vy: 0, vz: 0, r: s.r, h: s.h, ground: true, hp: s.hp * tough, max: s.hp * tough, yaw: 0, born: now, hurtAt: -9, burn: 0, mood: 'rise', left: s.hp > 1000 ? 2.4 : 0.9, rest: 0.5 + (id % 5) * 0.3, shots: 0, side: id % 2 ? 1 : -1, stuck: 0, plan: '', phase: 0, pitch: 0, beam: null, stride: 0, lost: 0, under: false, open: false, sung: -9, name: '', grow: 1, chill: 0, frozen: 0, slow: 0 }; };
 /** How far a chime's song reaches. */
 export const SONG = 9;
 /** The weak spot of each guardian: how far in front, how high, how wide. */
-const WEAK: Partial<Record<Kind, [number, number, number]>> = { mortar: [1.5, 3.1, 0.8], tidewright: [1.15, 4.15, 0.85] };
+const WEAK: Partial<Record<Kind, [number, number, number]>> = { mortar: [1.5, 3.1, 0.8], tidewright: [1.15, 4.15, 0.85], gardener: [1.5, 4.4, 1.25] };
 export const heart = (f: Foe) => { const [d, h] = WEAK[f.kind] ?? [0, f.h * 0.7]; return { x: f.x - Math.sin(f.yaw) * d, y: f.y + h, z: f.z - Math.cos(f.yaw) * d }; };
 /** Where a straight line first touches a foe: how far, and whether it is the weak spot. */
 export function strike(f: Foe, x: number, y: number, z: number, dx: number, dy: number, dz: number, max: number, grow = 0) {
@@ -35,18 +39,21 @@ export function think(f: Foe, g: Game, dt: number) {
   const p = g.player, s = SORTS[f.kind], dx = p.x - f.x, dy = p.y + 1.1 - (f.y + f.h * 0.75), dz = p.z - f.z, d = Math.hypot(dx, dz), to = Math.atan2(-dx, -dz), v = g.voxels; if (f.kind === 'dummy') return;
   f.left -= dt; f.rest -= dt; let wx = 0, wz = 0, speed = s.speed;
   if (f.mood === 'rise') { turn(f, to, 9); if (f.left <= 0) f.mood = 'move'; }
-  else if (f.kind === 'mortar') { mortar(f, g, dt, d, to); return; } else if (f.kind === 'tidewright') { tidewright(f, g, dt, d, to); return; }
+  else if (f.kind === 'mortar') { mortar(f, g, dt, d, to); return; } else if (f.kind === 'tidewright') { tidewright(f, g, dt, d, to); return; } else if (f.kind === 'gardener') { gardener(f, g, dt, to); return; } else if (f.kind === 'bulb') return;
   else if (f.mood === 'move') {
     turn(f, to, dt * 7); const sees = d < s.far && v.sees(f.x, f.y + f.h * 0.75, f.z, p.x, p.y + 1.1, p.z);
     if (flies(f)) { const want = d < s.near ? -1 : d > s.far * 0.6 ? 1 : 0; wx = dx / d * want - dz / d * f.side * 0.7; wz = dz / d * want + dx / d * f.side * 0.7; const low = Math.max(p.y, v.floor(f.x, f.y, f.z)), high = low + 4.6 + Math.sin(g.time * 1.4 + f.id) * 1.1; f.vy += ((high - f.y) * 2.2 - f.vy) * Math.min(1, dt * 3); }
     else if (sees && d < s.far * 0.75 && d > s.near && Math.abs(dy) < 9 && f.kind !== 'nib') { wx = -dz / d * f.side; wz = dx / d * f.side; speed *= 0.5; if (!v.solid(Math.floor(f.x + wx * 1.2), Math.floor(f.y - 0.5), Math.floor(f.z + wz * 1.2)) || (f.stuck > 0.3)) { f.side *= -1; f.stuck = 0; wx = wz = 0; } }
     else { const w = g.nav.way(f.x, f.y, f.z); if (w) { wx = w.x; wz = w.z; } else if (d > 1.2 && v.solid(Math.floor(f.x + dx / d), Math.floor(f.y - 0.5), Math.floor(f.z + dz / d))) { wx = dx / d; wz = dz / d; } if (f.kind !== 'nib' && d < s.near && sees) { wx *= -0.6; wz *= -0.6; if (!v.solid(Math.floor(f.x + wx * 2), Math.floor(f.y - 0.5), Math.floor(f.z + wz * 2))) wx = wz = 0; } }
+    if (f.kind === 'pod') wx = wz = 0;
     if (f.kind === 'chime') { f.rest = 9; return drift(f, g, wx, wz, speed, dt); }
     if (sees && f.rest <= 0 && (f.kind === 'nib' ? d < s.far && Math.abs(dy) < 2.2 : g.mayAttack(f))) { f.mood = 'warn'; f.left = s.warn / g.fierce; g.say({ t: 'warn', foe: f }); }
   } else if (f.mood === 'warn') {
     turn(f, to, dt * (f.kind === 'husk' ? 5 : 3)); if (flies(f)) f.vy *= 0.9;
-    if (f.left <= 0) { f.mood = 'act'; f.shots = f.kind === 'husk' ? 3 : 1; f.left = f.kind === 'nib' ? 0.45 : f.kind === 'brute' ? 0.5 : f.kind === 'skimmer' ? 1.15 : 0.1; if (f.kind === 'skimmer') f.pitch = to; if (f.kind === 'nib') { const n = Math.max(d, 0.5); f.vx = dx / n * 10; f.vz = dz / n * 10; f.vy = 4.6; f.ground = false; } }
+    if (f.left <= 0) { f.mood = 'act'; f.shots = f.kind === 'husk' ? 3 : 1; f.left = f.kind === 'nib' ? 0.45 : f.kind === 'brute' ? 0.5 : f.kind === 'skimmer' ? 1.15 : 0.1; if (f.kind === 'skimmer') f.pitch = to; if (f.kind === 'hopper') { const t = 0.78, q = Math.min(1, 13 / Math.max(d, 0.1)); f.vx = (p.x + p.vx * 0.25 - f.x) / t * q; f.vz = (p.z + p.vz * 0.25 - f.z) / t * q; f.vy = Math.min(13, (p.y - f.y) / t + 22 * t / 2); f.ground = false; f.left = 1.6; } if (f.kind === 'nib') { const n = Math.max(d, 0.5); f.vx = dx / n * 10; f.vz = dz / n * 10; f.vy = 4.6; f.ground = false; } }
   } else if (f.mood === 'act') {
+    if (f.kind === 'hopper') { v.move(f, dt, 22, false); if (f.ground || f.y < g.realm.low + 2) { if (f.y < g.realm.low + 2) f.hp = 0; g.quake(f.x, f.y, f.z, 4.6 * Math.sqrt(f.grow), s.dmg); f.vx = f.vz = 0; f.mood = 'move'; f.rest = s.rest * (0.8 + g.rand() * 0.5) / g.fierce; } return; }
+    if (f.kind === 'pod' && f.shots) { f.shots = 0; for (const a of f.grow > 1 ? [-2, -1, 0, 1, 2] : [-1, 0, 1]) { const n = Math.max(d, 1), side = a * (1.2 + d * 0.09); lob(f, g, p.x + p.vx * 0.5 - dz / n * side, p.y, p.z + p.vz * 0.5 + dx / n * side, 0.28, 1.9, 0, s.dmg, 0xb6f24a); } }
     if (f.kind === 'skimmer') { // the way is chosen when it starts; it only stops against something
       const hx = -Math.sin(f.pitch), hz = -Math.cos(f.pitch), x = f.x, z = f.z; f.yaw = f.pitch; f.vx = hx * 15.5; f.vz = hz * 15.5; if (!v.solid(Math.floor(f.x + hx * 1.6), Math.floor(f.y - 0.5), Math.floor(f.z + hz * 1.6)) && !v.solid(Math.floor(f.x + hx * 1.6), Math.floor(f.y - 1.5), Math.floor(f.z + hz * 1.6))) f.left = 0; else v.move(f, dt, 22);
       const went = Math.hypot(f.x - x, f.z - z); f.stride += went; if (f.shots && Math.hypot(p.x - f.x, p.z - f.z) < f.r + 0.75 && Math.abs(p.y - f.y) < 1.3 * f.grow) { f.shots = 0; g.hurt(s.dmg * g.harsh, f.x, f.z); g.say({ t: 'bite', foe: f }); if (p.dash <= 0) { p.vx += hx * 9; p.vz += hz * 9; p.vy = 5; p.ground = false; } }
@@ -62,13 +69,13 @@ export function think(f: Foe, g: Game, dt: number) {
   for (const o of g.foes) if (o !== f) { const ox = f.x - o.x, oz = f.z - o.z, n = Math.hypot(ox, oz), room = f.r + o.r + 0.35; if (n < room && Math.abs(o.y - f.y) < 1.5) { wx += ox / Math.max(n, 0.05) * (1 - n / room) * 1.6; wz += oz / Math.max(n, 0.05) * (1 - n / room) * 1.6; } }
   const grip = Math.min(1, dt * (f.ground || flies(f) ? 9 : 0.6)); if (f.mood === 'move' || f.ground || flies(f)) { f.vx += (wx * speed - f.vx) * grip; f.vz += (wz * speed - f.vz) * grip; }
   const x = f.x, z = f.z; v.move(f, dt, flies(f) ? 0 : 22); const went = Math.hypot(f.x - x, f.z - z); f.stride += went; f.stuck = Math.hypot(wx, wz) > 0.3 && went < speed * dt * 0.25 ? f.stuck + dt : Math.max(0, f.stuck - dt * 2);
-  if (f.stuck > 0.35 && f.ground && !flies(f)) { f.vy = 7.6; f.ground = false; f.stuck = -0.4; } if (f.y < g.realm.low + 2) f.hp = 0;
+  if (f.stuck > 0.35 && f.ground && s.speed && !flies(f)) { f.vy = 7.6; f.ground = false; f.stuck = -0.4; } if (f.y < g.realm.low + 2) f.hp = 0;
 }
 /** What floats goes where it wants without attacking. */
 function drift(f: Foe, g: Game, wx: number, wz: number, speed: number, dt: number) { f.vx += (wx * speed - f.vx) * Math.min(1, dt * 4); f.vz += (wz * speed - f.vz) * Math.min(1, dt * 4); g.voxels.move(f, dt, 0); f.stride += Math.hypot(f.vx, f.vz) * dt; }
 function aimed(f: Foe, g: Game, look: 'laser' | 'orb', dx: number, dy: number, dz: number, speed: number, dmg: number, miss: number) { const n = Math.hypot(dx, dy, dz) || 1, y = f.y + f.h * 0.75, e = () => (g.rand() - 0.5) * 2 * miss; g.bolts.push({ id: g.ids++, mine: false, look, colour: look === 'orb' ? 0xd45bff : RED, x: f.x + dx / n * (f.r + 0.2), y, z: f.z + dz / n * (f.r + 0.2), vx: (dx / n + e()) * speed, vy: (dy / n + e()) * speed, vz: (dz / n + e()) * speed, dmg: dmg * g.harsh * (1 + (f.grow - 1) * 0.4), head: 1, splash: 0, breaks: 0, life: look === 'orb' ? 4.5 : 3, born: g.time, gravity: 0, size: look === 'orb' ? 0.3 : 0.07 }); g.say({ t: 'shoot', foe: f }); }
 /** A stone thrown so that it comes down on a spot. */
-function lob(f: Foe, g: Game, x: number, y: number, z: number, size: number, splash: number, breaks: number, dmg: number) { const sy = f.y + f.h * 0.95, d = Math.hypot(x - f.x, z - f.z), G = 16, t = Math.max(0.65, d / 17); g.bolts.push({ id: g.ids++, mine: false, look: 'rock', colour: 0x5e5870, x: f.x, y: sy, z: f.z, vx: (x - f.x) / t, vz: (z - f.z) / t, vy: (y - sy) / t + G * t / 2, dmg: dmg * g.harsh, head: 1, splash, breaks, life: 6, born: g.time, gravity: G, size }); g.say({ t: 'shoot', foe: f }); }
+function lob(f: Foe, g: Game, x: number, y: number, z: number, size: number, splash: number, breaks: number, dmg: number, colour = 0x5e5870) { const sy = f.y + f.h * 0.95, d = Math.hypot(x - f.x, z - f.z), G = 16, t = Math.max(0.65, d / 17); g.bolts.push({ id: g.ids++, mine: false, look: 'rock', colour, x: f.x, y: sy, z: f.z, vx: (x - f.x) / t, vz: (z - f.z) / t, vy: (y - sy) / t + G * t / 2, dmg: dmg * g.harsh, head: 1, splash, breaks, life: 6, born: g.time, gravity: G, size }); g.say({ t: 'shoot', foe: f }); }
 
 /** The golem. Three attacks he takes in turn, and from two thirds of his health he calls for help. */
 function mortar(f: Foe, g: Game, dt: number, d: number, to: number) {
@@ -117,4 +124,23 @@ function tidewright(f: Foe, g: Game, dt: number, d: number, to: number) {
     if (f.left <= 0) { f.mood = 'move'; f.under = false; f.rest = s.rest / fast; f.stuck = 0; f.pitch = 0; }
   }
   const go = f.mood === 'move' ? s.speed * fast : 0; f.vx += (wx * go - f.vx) * Math.min(1, dt * 3); f.vz += (wz * go - f.vz) * Math.min(1, dt * 3); f.x += f.vx * dt; f.z += f.vz * dt; const low = f.mood === 'act' && f.plan === '' ? 0.1 : 1.3 + Math.sin(g.time * 1.6) * 0.3; f.y += (home.y + (f.under ? -9 : low) - f.y) * Math.min(1, dt * (f.under ? 4 : 6)); f.ground = false;
+}
+
+/** The Gardener never moves. Three bulbs keep it shut; with all of them gone it opens, and that is the time. */
+function gardener(f: Foe, g: Game, dt: number, to: number) {
+  const s = SORTS.gardener, p = g.player, home = g.realm.islands[3], hx = home.x + 0.5, hz = home.z + 0.5, k = f.hp / f.max, fast = k < 0.33 ? 1.4 : k < 0.66 ? 1.18 : 1, GREEN = 0xb6f24a;
+  const grow = () => { const a0 = g.rand() * 6.28; for (let i = 0; i < 3; i++) { const a = a0 + i / 3 * 6.28, x = hx + Math.sin(a) * 9.5, z = hz + Math.cos(a) * 8; g.spawn('bulb', x, g.voxels.floor(x, home.y + 4, z), z); } };
+  f.vx = f.vz = 0; turn(f, to, dt * (f.open ? 1.2 : 2.4)); f.stride += dt; if (!g.foes.some((o) => o.kind === 'bulb') && !f.stuck && !f.open && f.mood === 'move' && !f.shots) { f.shots = 3; f.phase ||= 1; grow(); }
+  if (f.open) { if (f.left <= 0) { f.open = false; f.mood = 'move'; f.rest = 1.2; grow(); g.say({ t: 'warn', foe: f }); } return; }
+  if (!g.foes.some((o) => o.kind === 'bulb' && o.hp > 0)) { f.open = true; f.mood = 'act'; f.plan = ''; f.left = 8.5; g.sweeps = []; g.say({ t: 'bloom', x: f.x, y: f.y + 4, z: f.z }); return; }
+  if (f.mood === 'move') { const call = (k < 0.66 && f.phase === 1) || (k < 0.33 && f.phase === 2); if (call || f.rest <= 0) { f.plan = call ? 'call' : (['volley', 'sweep', 'roots'] as const)[f.shots++ % 3]; if (call) f.phase++; f.mood = 'warn'; f.left = s.warn / fast; g.say({ t: 'warn', foe: f }); } }
+  else if (f.mood === 'warn') { if (f.left <= 0) {
+    f.mood = 'act'; f.stuck = 0; f.left = f.plan === 'sweep' ? 4.6 : f.plan === 'roots' ? 3 : f.plan === 'volley' ? 1.6 : 0.6;
+    if (f.plan === 'sweep') { const a = Math.atan2(p.x - f.x, p.z - f.z), side = f.side *= -1; for (let i = 0; i < (k < 0.5 ? 2 : 1); i++) g.sweeps.push({ x: f.x, y: home.y, z: f.z, a: a - side * 1.3 + i * Math.PI, turn: side * 1.45 * fast, long: 21, until: g.time + 4.6, dmg: s.dmg, last: -9 }); }
+    if (f.plan === 'call') for (let i = 0; i < 4; i++) { const q = g.openSpot(hx, hz, home.y, 8, 15, 0.7, 6); if (q) g.spawn(i % 2 ? 'hopper' : 'pod', q.x, q.y, q.z); }
+  } } else {
+    f.stuck -= dt; if (f.plan === 'volley' && f.stuck <= 0) { f.stuck = 0.2 / fast; const a = g.rand() * 6.28, r = g.rand() * 5; lob(f, g, p.x + p.vx * 0.6 + Math.cos(a) * r, p.y, p.z + p.vz * 0.6 + Math.sin(a) * r, 0.4, 2.2, 0, s.dmg, GREEN); }
+    if (f.plan === 'roots' && f.stuck <= 0) { f.stuck = 0.42 / fast; g.mark(p.x + p.vx * 0.35, p.z + p.vz * 0.35, 2.1, 0.8, s.dmg, GREEN, home.y + 3); }
+    if (f.left <= 0) { f.mood = 'move'; f.rest = s.rest / fast; f.stuck = 0; }
+  }
 }

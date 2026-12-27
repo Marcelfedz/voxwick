@@ -1,14 +1,24 @@
 # Voxwick
 
-A first-person shooter in a breakable block world. Cast fire with a wand, or switch to a blaster, a repeater or a long rifle; light the beacons and the colour comes back.
+A first-person shooter with magic. The Hush has taken the colour out of the world; you carry the last Spark. Light the beacons, wake the people it put to sleep, and free the guardians it is hiding in.
 
 ![The market of Sunbreak](docs/title.jpg)
 
+- **Three worlds**, each with its own enemies, guardian, map and page of the diary.
+- **A wand that learns**: fire, lightning, frost and thorns, each with a quick cast and a big one. And four guns, if you prefer.
+- **People to wake and jobs to do**: races over the roofs, lanterns to light, things to find, one very proud nib.
+- **Treasure** that changes a rule for good: glide, skate, get up once more.
+- **Everything breaks**, block by block.
+- **Survival**: hold the market as long as you can.
+
+| | |
+|---|---|
+| ![The fleet of Glasswater](docs/glasswater.jpg) | ![The Tidewright](docs/tidewright.jpg) |
+| ![The hold of Rustroot](docs/rustroot.jpg) | ![The Gardener](docs/gardener.jpg) |
+
 Runs in the browser with Three.js. Double-click `Play.cmd` on Windows, or `npm install && npm run dev`.
 
-![Mortar, the first guardian](docs/mortar.jpg)
-
-- [The story and the six worlds](docs/STORY.md)
+- [The story, with spoilers](docs/STORY.md)
 - [Projects it learned from](CREDITS.md)
 - [How it is made](docs/DEVELOPING.md)
 - [Changes by version](CHANGELOG.md)

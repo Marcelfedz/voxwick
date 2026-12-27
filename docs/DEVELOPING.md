@@ -16,7 +16,7 @@ A world is one file with a `Realm` in it (`src/sim/realm.ts` says what that need
 
 | Changed | Run |
 |---|---|
-| Rules, enemies, map | `npm test`, then `node tools/runs.ts good 1 4`, `casual 1 6`, and the same with `survival` at the end |
+| Rules, enemies, map | `npm test`, then `node tools/runs.ts good 1 4 story glasswater`, `casual 1 6 story glasswater`, and the same with `survival` at the end |
 | Pictures | `node tools/play.mjs` with `--arms`, `--foes=husk,mortar`, `--story=3`, `--side` (people, chests, jobs), `--spells`, `--survival` or `--at=x:y:z:yaw`; `--realm=id` picks the world; `sh tools/sheet.sh s_ 4 480` joins the stills |
 | Screens, keys | `node tools/play.mjs --screens` |
 | Sound | `node tools/play.mjs --sound` |
@@ -24,12 +24,14 @@ A world is one file with a `Realm` in it (`src/sim/realm.ts` says what that need
 
 `sh tools/commit.sh "title" "body"` checks types and tests, looks for private data and commits.
 
-## Difficulty now (bots, 0.3.0)
+## Difficulty now (bots, 0.5.0)
 
 | | Good | Casual |
 |---|---|---|
-| Sunbreak | 179 s, no falls | 260 s, 2.3 falls |
-| Survival | wave 8 | wave 3 |
+| Sunbreak | 181 s, no falls | 260 s, 2.3 falls |
+| Glasswater | 210 s, no falls | 356 s, 2.8 falls |
+| Rustroot | 282 s, 0.5 falls | 337 s, 1.2 falls |
+| Survival | wave 13 | wave 4 |
 
 ## Learnt the hard way
 
@@ -37,4 +39,7 @@ A world is one file with a `Realm` in it (`src/sim/realm.ts` says what that need
 - Things close to the camera shrink (`near` in `fx.ts`), or debris covers the screen.
 - A foe nobody can reach ruins a wave: `astray` brings it back in the open.
 - `Voxels.floor` answers -1 when asked from inside a tall column, not only over the void.
+- A ring that starts at a foe's feet used to miss whoever stood right there.
+- Anything a guardian grows must be counted after growing it, or it thinks it has none.
+- `npx` can hang on this network: call `node node_modules/typescript/bin/tsc`.
 - Ctrl is not a game key: Ctrl+W closes the tab.

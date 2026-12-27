@@ -10,7 +10,7 @@ export class Bot {
   act(g: Game): Input {
     const i = idle(), p = g.player, t = g.time, s = g.story, goal = s ? s.goal : { x: 48.5, y: 14, z: 118.5 }, v = g.voxels; if (g.offer) { i.swap = 1 + Math.floor(g.offer.length * 0.99 * ((t * 7.3) % 1)); return i; } const ey = p.y + p.eye;
     if (t > this.at) { this.at = t + 0.5; this.nav.fill(v, goal.x + (s ? 2 : 0), goal.y - 0.4, goal.z + (s ? 0 : 0), 20000); } if (t > this.flip) { this.flip = t + 0.6 + g.rand() * 0.9; this.side *= -1; this.wobble = (g.rand() - 0.5) * 2; }
-    let best: Foe | null = null, bd = 60; for (const f of g.foes) { const d = Math.hypot(f.x - p.x, f.y - p.y, f.z - p.z); if (d < bd && v.sees(p.x, ey, p.z, f.x, f.y + f.h * 0.6, f.z)) { bd = d; best = f; } }
+    let best: Foe | null = null, bd = 60; for (const f of g.foes) { if (f.kind === 'gardener' && !f.open && g.foes.length > 1) continue; const d = Math.hypot(f.x - p.x, f.y - p.y, f.z - p.z); if (d < bd && v.sees(p.x, ey, p.z, f.x, f.y + f.h * 0.6, f.z)) { bd = d; best = f; } }
     if (best && best.id !== this.target) { this.target = best.id; this.seen = t; }
     const toGoal = Math.hypot(goal.x - p.x, goal.z - p.z), w = this.nav.way(p.x, p.y, p.z); let wx = 0, wz = 0;
     if (s?.lighting ? toGoal > 8 : !best || bd > 24 || (s && s.zone < s.last && toGoal > 20 && this.good)) { if (w) { wx = w.x; wz = w.z; } else if (toGoal > 3) { wx = (goal.x - p.x) / toGoal; wz = (goal.z - p.z) / toGoal; } }
@@ -30,7 +30,7 @@ export class Bot {
     const eye = g.foes.find((f) => f.beam); if (eye && this.good) { const dx = p.x - eye.x, dz = p.z - eye.z, d = Math.hypot(dx, dz), a = Math.atan2(-dx, -dz) - eye.yaw, side = Math.sin(a) > 0 ? 1 : -1; const mx = dz / d * side, mz = -dx / d * side; if (v.floor(p.x + mx * 2, p.y + 1, p.z + mz * 2) > p.y - 3) { wx = mx; wz = mz; } }
     let dy = yaw - p.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; const quick = this.good ? 0.3 : 0.13; i.yaw = -dy * quick; i.pitch = -(pitch - p.pitch) * quick;
     const sn = Math.sin(p.yaw), cs = Math.cos(p.yaw); i.mx = wx * cs - wz * sn; i.mz = -wx * sn - wz * cs;
-    const ring = g.quakes.some((q) => { const d = Math.hypot(p.x - q.x, p.z - q.z) - q.r; return d > 0 && d < (this.good ? 2.4 : 1.2); }); this.stuck = Math.hypot(wx, wz) > 0.3 && Math.hypot(p.x - this.lx, p.z - this.lz) < 0.02 ? this.stuck + 1 : 0; this.lx = p.x; this.lz = p.z; i.jump = (ring && (this.good || g.rand() < 0.5)) || this.stuck > 8 || (!p.ground && p.vy < -1 && p.jumps > 0 && v.floor(p.x, p.y, p.z) < 0);
+    const ring = g.quakes.some((q) => { const d = Math.hypot(p.x - q.x, p.z - q.z) - q.r; return d > 0 && d < (this.good ? 2.4 : 1.2); }); this.stuck = Math.hypot(wx, wz) > 0.3 && Math.hypot(p.x - this.lx, p.z - this.lz) < 0.02 ? this.stuck + 1 : 0; this.lx = p.x; this.lz = p.z; const vine = g.sweeps.some((q) => { const x = p.x - q.x, z = p.z - q.z; let o = (Math.atan2(x, z) - q.a) * Math.sign(q.turn); o -= Math.floor(o / 6.28318) * 6.28318; return Math.hypot(x, z) < q.long + 1 && o < Math.abs(q.turn) * (this.good ? 0.3 : 0.17); }); i.jump = ((ring || vine) && (this.good || g.rand() < 0.5)) || this.stuck > 8 || (!p.ground && p.vy < -1 && p.jumps > 0 && v.floor(p.x, p.y, p.z) < 0);
     this.use = s && !s.lighting && toGoal < 4 && (!best || bd > 12) ? 1 : 0; i.use = !!this.use; return i;
   }
 }

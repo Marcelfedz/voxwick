@@ -1,5 +1,5 @@
 /** How Wick moves: run, double jump, slide and dash. Speed you earn is speed you keep in the air. */
-import { ICE, LAVA, PAD, WATER } from './blocks.ts';
+import { ICE, KINDS, PAD } from './blocks.ts';
 import type { Pad, Spot } from './realm.ts';
 import type { Body, Voxels } from './voxels.ts';
 export interface Input { mx: number; mz: number; yaw: number; pitch: number; jump: boolean; slide: boolean; dash: boolean; fire: boolean; alt: boolean; reload: boolean; use: boolean; wall: boolean; nova: boolean; /** 1 to 4 picks that weapon, 10 and -10 the next and the previous. */ swap: number }
@@ -41,7 +41,7 @@ export function walk(p: Player, i: Input, v: Voxels, dt: number, say: (m: Moved)
 
   const on = p.ground ? v.under(p) : 0;
   if (on === PAD) { const pad = pads.find((q) => Math.abs(q.x + 0.5 - p.x) < 2 && Math.abs(q.z + 0.5 - p.z) < 2 && Math.abs(q.y - p.y) < 1); if (pad) { p.vx = pad.vx; p.vy = pad.vy; p.vz = pad.vz; p.ground = false; p.coyote = 0; p.slide = 0; p.jumps = p.extra; p.launched = 1.2; say({ t: 'pad' }); } }
-  if (on === LAVA || on === WATER) { p.vy = 9; p.ground = false; p.coyote = 0; say({ t: 'burn' }); }
+  if (KINDS[on].hurts) { p.vy = 9; p.ground = false; p.coyote = 0; say({ t: 'burn' }); }
   else if (p.ground && on !== PAD && v.free(p.x, p.y, p.z, 0.8, TALL) && [[-1, 0], [1, 0], [0, -1], [0, 1]].every(([a, b]) => v.solid(Math.floor(p.x + a), Math.floor(p.y - 0.5), Math.floor(p.z + b)))) p.safe = { x: p.x, y: p.y, z: p.z };
   if (p.y < low) { Object.assign(p, p.safe, { vx: 0, vy: 0, vz: 0, dash: 0, launched: 0 }); say({ t: 'fell' }); }
 }
