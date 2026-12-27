@@ -5,7 +5,7 @@ Read this before changing anything. The story is in [STORY.md](STORY.md).
 | Folder | What it is |
 |---|---|
 | `src/sim` | The whole game without pictures. Runs in Node, sixty steps a second; everything that happens comes out as events. |
-| `src/render` | Draws it. `tiles.ts` the surfaces, `mesher.ts` blocks to triangles, `world.ts` sky and the grey, `hands.ts` weapons, `foes.ts` the Hush, `props.ts` beacons and Bit, `fx.ts` pieces and flashes, `picture.ts` glow and film curve. |
+| `src/render` | Draws it. `tiles.ts` the painted surfaces, `mesher.ts` blocks to triangles (what is `SOFT` becomes slopes; the rules still see blocks), `moods.ts` the light of each world, `world.ts` sky and the grey, `hands.ts` weapons, `foes.ts` the Hush, `props.ts` beacons and Bit, `fx.ts` pieces and flashes, `picture.ts` glow and film curve. |
 | `src/audio.ts`, `src/ui.ts`, `src/menu.ts`, `src/main.ts` | Sound, HUD, screens, and the loop that joins everything. |
 
 World 1 is `src/sim/sunbreak.ts`; what happens in it is `src/sim/story.ts`. A second world needs its own pair, its own enemies and its own guardian.

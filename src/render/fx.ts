@@ -1,4 +1,4 @@
-/** Sparks, pieces, smoke, tracers and flashes. Everything is a cube from a fixed pool, so a big fight costs the same as a small one. */
+/** Sparks, pieces, smoke, tracers and flashes. Everything is a small shard from a fixed pool, so a big fight costs the same as a small one. */
 import * as THREE from 'three';
 import { KINDS } from '../sim/blocks.ts';
 import type { Bolt } from '../sim/game.ts';
@@ -7,11 +7,11 @@ const MANY = 1400;
 interface Bit { x: number; y: number; z: number; vx: number; vy: number; vz: number; size: number; life: number; full: number; from: THREE.Color; to: THREE.Color; fall: number; drag: number; bounce: boolean; grow: number; rx: number; ry: number; hot: number }
 const c = (n: number) => new THREE.Color(n), R = Math.random, SMOKE = c(0x4a4458), BLACK = c(0x17131f);
 export class Fx {
-  group = new THREE.Group(); private bits: Bit[] = []; private cubes = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), MANY); private bolts = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), 220);
+  group = new THREE.Group(); private bits: Bit[] = []; private cubes = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.62, 0), new THREE.MeshBasicMaterial(), MANY); private rocks = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.56, 0), new THREE.MeshLambertMaterial(), 40); private bolts = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.62, 2), new THREE.MeshBasicMaterial(), 220);
   private rings: { m: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; t: number; full: number; r: number }[] = []; private beams: { m: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; t: number }[] = []; private lights: { l: THREE.PointLight; t: number; k: number }[] = [];
   /** Shake asked for by explosions; the camera reads it. */ shake = 0; private offs = new Map<number, THREE.Vector3>(); voxels: Voxels;
   constructor(v: Voxels) {
-    this.voxels = v; this.cubes.frustumCulled = this.bolts.frustumCulled = false; this.cubes.setColorAt(0, c(0)); this.bolts.setColorAt(0, c(0)); this.group.add(this.cubes, this.bolts); const add = { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide };
+    this.voxels = v; this.cubes.frustumCulled = this.bolts.frustumCulled = false; this.cubes.setColorAt(0, c(0)); this.bolts.setColorAt(0, c(0)); this.rocks.frustumCulled = false; this.rocks.castShadow = true; this.rocks.setColorAt(0, c(0)); this.group.add(this.cubes, this.bolts, this.rocks); const add = { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide };
     for (let i = 0; i < 8; i++) { const m = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial(add)); m.visible = false; this.rings.push({ m, t: 0, full: 1, r: 1 }); this.group.add(m); }
     for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0, 0.5), new THREE.MeshBasicMaterial(add)); m.visible = false; this.beams.push({ m, t: 0 }); this.group.add(m); }
     for (let i = 0; i < 3; i++) { const l = new THREE.PointLight(0xffffff, 0, 14, 1.6); this.lights.push({ l, t: 0, k: 0 }); this.group.add(l); }
@@ -38,17 +38,17 @@ export class Fx {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3(), col = new THREE.Color(); let n = 0;
     this.bits = this.bits.filter((b) => { b.life -= dt; if (b.life <= 0) return false; const d = Math.max(0, 1 - b.drag * dt); b.vx *= d; b.vz *= d; b.vy = b.vy * d - b.fall * dt; const y = b.y + b.vy * dt; if (b.bounce && b.vy < 0 && this.voxels.solid(Math.floor(b.x), Math.floor(y - b.size / 2), Math.floor(b.z))) { b.vy *= -0.32; b.vx *= 0.6; b.vz *= 0.6; } else b.y = y; b.x += b.vx * dt; b.z += b.vz * dt; if (b.bounce ? Math.abs(b.vy) > 0.6 : true) { b.rx += dt * 5; b.ry += dt * 4; } return true; });
     for (const b of this.bits) { const k = b.life / b.full, z = b.size * (b.grow ? (1 + b.grow * (1 - k)) * Math.min(1, k * 2.5) : Math.min(1, k * 2)); m.compose(p.set(b.x, b.y, b.z), q.setFromEuler(e.set(b.rx, b.ry, 0)), s.setScalar(z * near(b.x, b.y, b.z))); this.cubes.setMatrixAt(n, m); this.cubes.setColorAt(n++, col.copy(b.to).lerp(b.from, k).multiplyScalar(b.hot)); }
-    this.cubes.count = n; this.cubes.instanceMatrix.needsUpdate = true; this.cubes.instanceColor!.needsUpdate = true; n = 0; const alive = new Set<number>();
+    this.cubes.count = n; this.cubes.instanceMatrix.needsUpdate = true; this.cubes.instanceColor!.needsUpdate = true; n = 0; let stones = 0; const alive = new Set<number>();
     for (const b of bolts) {
       alive.add(b.id); p.set(b.x, b.y, b.z); const off = this.offs.get(b.id), age = time - b.born; if (off) p.addScaledVector(off, Math.max(0, 1 - age * 7)); const v = s.set(b.vx, b.vy, b.vz).length(), ball = b.look !== 'laser'; q.setFromUnitVectors(new THREE.Vector3(0, 0, 1), s.divideScalar(v || 1));
       if (n > 215) break; col.set(b.colour);
       if (!ball) { m.compose(p, q, s.set(b.size * 1.7, b.size * 1.7, b.mine ? 1.7 : 1.1)); this.bolts.setMatrixAt(n, m); this.bolts.setColorAt(n++, col.multiplyScalar(3)); }
-      else if (b.look === 'rock') { m.compose(p, q.setFromEuler(e.set(time * 5, time * 3, 0)), s.setScalar(b.size * 2)); this.bolts.setMatrixAt(n, m); this.bolts.setColorAt(n++, col); }
+      else if (b.look === 'rock') { m.compose(p, q.setFromEuler(e.set(time * 5, time * 3, 0)), s.setScalar(b.size * 2)); if (stones < 40) { this.rocks.setMatrixAt(stones, m); this.rocks.setColorAt(stones++, col.set(0x9a8fb8)); } }
       else { for (const [k, spin, hot] of [[1, 6, 2.2], [0.72, -9, 3.4]]) { m.compose(p, q.setFromEuler(e.set(time * spin, time * spin * 0.8, 0)), s.setScalar(b.size * 1.5 * k * (0.35 + 0.65 * near(p.x, p.y, p.z)))); this.bolts.setMatrixAt(n, m); this.bolts.setColorAt(n++, col.set(k < 1 ? 0xfff0b0 : b.colour).multiplyScalar(hot)); }
         if (R() < dt * (b.look === 'fireball' ? 130 : 55)) this.bit({ x: p.x, y: p.y, z: p.z, vx: (R() - 0.5) * 1.6, vy: (R() - 0.5) * 1.6, vz: (R() - 0.5) * 1.6, size: b.size * (0.4 + R() * 0.6), life: 0.22 + R() * 0.3, from: c(b.colour), to: c(b.look === 'orb' ? b.colour : 0xb01c10), fall: -2, hot: 2 }); }
     }
     for (const k of this.offs.keys()) if (!alive.has(k)) this.offs.delete(k);
-    this.bolts.count = n; this.bolts.instanceMatrix.needsUpdate = true; this.bolts.instanceColor!.needsUpdate = true;
+    this.rocks.count = stones; this.rocks.instanceMatrix.needsUpdate = true; this.rocks.instanceColor!.needsUpdate = true; this.bolts.count = n; this.bolts.instanceMatrix.needsUpdate = true; this.bolts.instanceColor!.needsUpdate = true;
     for (const r of this.rings) if (r.t > 0) { r.t -= dt; const k = 1 - Math.max(0, r.t) / r.full, w = 1 - (1 - k) ** 3; r.m.scale.set(r.r * w, 1, r.r * w); r.m.material.opacity = (1 - k) * 0.9; r.m.visible = r.t > 0; }
     for (const r of this.beams) if (r.t > 0) { r.t -= dt; const k = Math.max(0, r.t / 0.34); r.m.scale.x = r.m.scale.y = 0.09 * k * k + 0.005; r.m.material.opacity = k; r.m.visible = r.t > 0; }
     for (const l of this.lights) { l.t = Math.max(0, l.t - dt); l.l.intensity = l.k * Math.min(1, l.t * 5); } this.shake = Math.max(0, this.shake - dt * 2.2);

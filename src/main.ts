@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import '@fontsource/jersey-15/latin-400.css';
+import '@fontsource/barlow-condensed/latin-600.css';
+import '@fontsource/barlow-condensed/latin-800-italic.css';
 import './style.css';
 import { Sound } from './audio.ts';
 import { Foes } from './render/foes.ts';

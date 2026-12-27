@@ -1,5 +1,5 @@
 /** World 1, Sunbreak: garden, market, foundry and the golem's court, each on its own floating island. North is -z. */
-import { AIR, BLOSSOM, CLOTH, CORE, CRYSTAL, DIRT, GRASS, LAMP, LAVA, LEAF, LIGHT, LOG, METAL, PAD, PANEL, PATH, PLANK, ROOF, RUST, SAND, SHRINE, STONE } from './blocks.ts';
+import { AIR, BLOSSOM, CLOTH, CORE, CRYSTAL, DIRT, GRASS, LAMP, LAVA, LEAF, LIGHT, LOG, METAL, PAD, PANEL, PATH, PLANK, ROOF, RUST, SAND, SHRINE, STONE, TIMBER } from './blocks.ts';
 import { SX, SY, SZ, Voxels } from './voxels.ts';
 
 export interface Island { name: string; x: number; z: number; rx: number; rz: number; y: number; beacon: { x: number; z: number } }
@@ -19,7 +19,7 @@ export const PADS: Pad[] = [
   { x: 22, z: 71, y: 18, vx: 5, vy: 18.6, vz: 0 }, { x: 74, z: 71, y: 18, vx: -5, vy: 18.6, vz: 0 }, { x: 28, z: 26, y: 18, vx: 4, vy: 18, vz: 0 }, { x: 68, z: 26, y: 18, vx: -4, vy: 18, vz: 0 },
 ];
 /** Hidden prisms, one per island and two off the path. */
-export const PRISMS = [{ x: 48.5, y: 21.9, z: 182.9 }, { x: 91.5, y: 14.9, z: 118.5 }, { x: 24.5, y: 21.9, z: 115.5 }, { x: 48.5, y: 28.9, z: 71.5 }, { x: 48.5, y: 24.9, z: 38.5 }];
+export const PRISMS = [{ x: 48.5, y: 21.9, z: 182.9 }, { x: 91.5, y: 14.9, z: 118.5 }, { x: 24.5, y: 24.9, z: 115.5 }, { x: 48.5, y: 28.9, z: 71.5 }, { x: 48.5, y: 24.9, z: 38.5 }];
 
 const hash = (x: number, z: number, s = 0) => { let h = Math.imul(x * 374761393 + z * 668265263 + s * 974711, 1274126177); h ^= h >>> 15; return ((h * 2246822519) >>> 0) / 4294967296; };
 /** Smooth noise, 0 to 1. */
@@ -42,12 +42,14 @@ function tree(v: Voxels, x: number, z: number, y: number, tall: number, leaf: nu
 function house(v: Voxels, x: number, z: number, y: number, w: number, d: number, h: number, wall: number, door: 'n' | 's' | 'e' | 'w') {
   const x1 = x + w - 1, z1 = z + d - 1, mx = (x + x1) >> 1, mz = (z + z1) >> 1;
   v.box(x, y, z, x1, y + h - 1, z1, wall); v.box(x + 1, y, z + 1, x1 - 1, y + h - 1, z1 - 1, AIR);
-  for (const [a, b] of [[x, z], [x1, z], [x, z1], [x1, z1]]) v.box(a, y, b, a, y + h - 1, b, LOG);
+  for (const [a, b] of [[x, z], [x1, z], [x, z1], [x1, z1]]) v.box(a, y, b, a, y + h - 1, b, TIMBER);
   for (const [a, b] of [[mx, z], [mx, z1]]) v.box(a, y + 2, b, a + 1, y + 2, b, AIR);
   for (const a of [x, x1]) v.box(a, y + 2, mz, a, y + 2, mz + 1, AIR);
   const [a, b] = door === 'n' ? [mx, z] : door === 's' ? [mx, z1] : door === 'w' ? [x, mz] : [x1, mz];
   v.box(a, y, b, a + (door === 'n' || door === 's' ? 1 : 0), y + 2, b + (door === 'e' || door === 'w' ? 1 : 0), AIR);
-  v.box(x - 1, y + h, z - 1, x1 + 1, y + h, z1 + 1, ROOF); v.box(x, y + h + 1, z, x1, y + h + 1, z1, ROOF); v.box(x + 1, y + h, z + 1, x1 - 1, y + h, z1 - 1, PLANK);
+  // a pitched roof along the longer side; the eye sees slopes, the feet climb steps
+  const long = w >= d, a0 = (long ? z : x) - 1, a1 = (long ? z1 : x1) + 1; v.box(x, y + h, z, x1, y + h, z1, PLANK);
+  for (let c = a0; c <= a1; c++) { const up = Math.min(c - a0, a1 - c); for (let j = 0; j < up; j++) if (c > a0 && c < a1) long ? v.box(x, y + h + j, c, x1, y + h + j, c, j ? wall : PLANK) : v.box(c, y + h + j, z, c, y + h + j, z1, j ? wall : PLANK); for (let j = Math.max(0, up - 1); j <= up; j++) long ? v.box(x - 1, y + h + j, c, x1 + 1, y + h + j, c, ROOF) : v.box(c, y + h + j, z - 1, c, y + h + j, z1 + 1, ROOF); }
   v.set(mx, y + h - 1, mz, LAMP);
 }
 /** A low square of steps with room for the beacon in the middle. */

@@ -1,8 +1,9 @@
-/** Draws the blocks, the sky and the far islands. Everything outside the waves of colour is grey. */
+/** Draws the ground, the sky and what is far away. Everything outside the waves of colour is grey. */
 import * as THREE from 'three';
 import { noise } from '../sim/sunbreak.ts';
 import { CHUNK, SX, SZ, type Voxels } from '../sim/voxels.ts';
-import { mesh } from './mesher.ts';
+import { mesh, type Shape } from './mesher.ts';
+import { MOODS, type Mood } from './moods.ts';
 import { tileTexture } from './tiles.ts';
 export const SUN = new THREE.Vector3(-0.56, 0.62, 0.42).normalize();
 const WAVES = 5;
@@ -12,57 +13,82 @@ export const GREY = `
 uniform vec4 uWaves[${WAVES}]; uniform float uTime;
 vec2 hueAt(vec3 p) { float k = 0.0, rim = 0.0; for (int i = 0; i < ${WAVES}; i++) { float d = length(p.xz - uWaves[i].xy) + sin(p.x * 0.7 + p.y) * 0.5 + sin(p.z * 0.6 - p.y) * 0.5, r = uWaves[i].z; k = max(k, smoothstep(r, r - 5.0, d)); rim = max(rim, uWaves[i].w * smoothstep(2.2, 0.0, abs(d - r + 1.5))); } return vec2(k, rim); }
 vec3 drain(vec3 c, float k) { float l = dot(c, vec3(0.3, 0.59, 0.11)); return mix(vec3(0.50, 0.53, 0.62) * (l * 0.72 + 0.06), c, k); }`;
+const c3 = (n: number) => new THREE.Color(n);
 
 export class World {
-  scene = new THREE.Scene(); sun = new THREE.DirectionalLight(0xffe2b8, 3.1); private sky: THREE.Mesh; private chunks = new Map<number, THREE.Mesh>(); private stuff: THREE.MeshLambertMaterial; private clouds: THREE.InstancedMesh; private far = new THREE.Group(); private hemi = new THREE.HemisphereLight(0xbfe3ff, 0xc98f7a, 1.5); private fog = new THREE.Fog(0xffffff, 80, 420); private warm = new THREE.Color(0xf7a883); private cold = new THREE.Color(0x9aa2b4);
+  scene = new THREE.Scene(); sun = new THREE.DirectionalLight(0xffe2b8, 3.1); private sky: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; private chunks = new Map<number, [THREE.Mesh, THREE.Mesh]>(); private stuff: THREE.MeshLambertMaterial; private green: THREE.MeshLambertMaterial; private clouds: THREE.InstancedMesh; private far = new THREE.Group(); private hemi = new THREE.HemisphereLight(0xbfe3ff, 0xc98f7a, 1.5); private fog = new THREE.Fog(0xffffff, 80, 420); private warm = new THREE.Color(0xf7a883); private cold = new THREE.Color(0x9aa2b4); private shine = { value: new THREE.Color() }; mood: Mood = MOODS.sunbreak;
   voxels: Voxels;
   constructor(v: Voxels) {
-    this.voxels = v; const s = this.scene; s.fog = this.fog; s.add(this.sun, this.sun.target, this.hemi);
-    const sh = this.sun.shadow; this.sun.castShadow = true; sh.mapSize.set(2048, 2048); Object.assign(sh.camera, { left: -44, right: 44, top: 44, bottom: -44, near: 1, far: 190 }); sh.bias = -0.0006; sh.normalBias = 0.05;
-    this.stuff = new THREE.MeshLambertMaterial(); const tiles = { value: tileTexture() };
-    this.stuff.onBeforeCompile = (p) => {
-      Object.assign(p.uniforms, { uTiles: tiles, uWaves: hue.waves, uTime: hue.time });
-      p.vertexShader = p.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 info; attribute vec2 face; varying vec3 vInfo; varying vec2 vFace; varying vec3 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvInfo = info; vFace = face; vAt = position;');
-      p.fragmentShader = p.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2DArray uTiles; varying vec3 vInfo; varying vec2 vFace; varying vec3 vAt;${GREY}`)
-        .replace('#include <map_fragment>', 'vec4 tile = texture(uTiles, vec3(vFace, floor(vInfo.x + 0.5))); vec2 hk = hueAt(vAt); diffuseColor.rgb = drain(tile.rgb, hk.x) * mix(0.3, 1.0, vInfo.y);')
-        .replace('#include <emissivemap_fragment>', 'float beat = 0.85 + 0.15 * sin(uTime * 2.0 + vAt.x + vAt.z); totalEmissiveRadiance += tile.rgb * vInfo.z * hk.x * beat * 1.5 + vec3(1.0, 0.72, 0.3) * hk.y * 2.2;');
-    };
+    this.voxels = v; const s = this.scene; s.fog = this.fog; s.add(this.sun, this.sun.target, this.hemi, this.far);
+    const sh = this.sun.shadow; this.sun.castShadow = true; sh.mapSize.set(2048, 2048); Object.assign(sh.camera, { left: -44, right: 44, top: 44, bottom: -44, near: 1, far: 190 }); sh.bias = -0.0006; sh.normalBias = 0.07;
+    const tiles = { value: tileTexture() }, ground = (plants: boolean) => { const m = new THREE.MeshLambertMaterial(); m.onBeforeCompile = (p) => {
+      Object.assign(p.uniforms, { uTiles: tiles, uWaves: hue.waves, uTime: hue.time, uShine: this.shine });
+      p.vertexShader = p.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 info; attribute vec2 face; attribute vec4 rim; uniform float uTime; varying vec3 vInfo; varying vec2 vFace; varying vec3 vAt; flat varying vec3 vSide; varying vec4 vRim;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvInfo = info.xyz; vFace = face; vAt = position; vSide = normal; vRim = rim;${plants ? '\ntransformed.xz += info.w * vec2(sin(uTime * 1.7 + position.x * 0.6 + position.z * 0.4), cos(uTime * 1.3 + position.z * 0.7)) * 0.07;' : ''}`);
+      p.fragmentShader = p.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2DArray uTiles; uniform vec3 uShine; varying vec3 vInfo; varying vec2 vFace; varying vec3 vAt; flat varying vec3 vSide; varying vec4 vRim;${GREY}`)
+        .replace('#include <map_fragment>', `vec4 tile = texture(uTiles, vec3(${plants ? 'vFace' : 'vFace * 0.25'}, floor(vInfo.x + 0.5))); vec2 hk = hueAt(vAt); float edge = 0.0;${plants ? '' : `
+ vec2 cell = fract(vFace); vec4 off = vec4(cell.x, 1.0 - cell.x, cell.y, 1.0 - cell.y), lip = vRim * smoothstep(0.13, 0.0, off); edge = max(max(lip.x, lip.y), max(lip.z, lip.w));
+ tile.rgb *= 0.90 + 0.2 * smoothstep(0.2, 0.8, sin(vAt.x * 0.31 + sin(vAt.z * 0.23) * 2.0) * sin(vAt.z * 0.27 + vAt.y * 0.2) * 0.5 + 0.5); tile.rgb = mix(tile.rgb, tile.rgb * 1.15 + 0.035, edge);`}
+ diffuseColor.rgb = drain(tile.rgb, hk.x) * mix(0.3, 1.0, vInfo.y);`)
+        // a bare edge of something built is rounded off: the light turns the corner little by little
+        .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>${plants ? '\nnormal = normalize(vNormal);' : `\n{ vec3 T = abs(vSide.y) > 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(vSide.z, 0.0, -vSide.x), U = cross(vSide, T); vec3 bend = T * (lip.y - lip.x) + U * (lip.w - lip.z); if (edge > 0.0) normal = normalize((viewMatrix * vec4(normalize(vSide + bend * 0.95), 0.0)).xyz); }`}`)
+        .replace('#include <emissivemap_fragment>', `float beat = 0.85 + 0.15 * sin(uTime * 2.0 + vAt.x + vAt.z); totalEmissiveRadiance += tile.rgb * vInfo.z * hk.x * beat * 1.5 + vec3(1.0, 0.72, 0.3) * hk.y * 2.2;${plants ? '' : ' { vec3 eye = normalize(vViewPosition); float f = pow(1.0 - clamp(dot(eye, normal), 0.0, 1.0), 3.0); totalEmissiveRadiance += uShine * tile.a * (0.06 + f * 0.8) * mix(0.35, 1.0, hk.x) * vInfo.y; }'}`);
+    }; m.customProgramCacheKey = () => plants ? 'plants' : 'ground'; return m; };
+    this.stuff = ground(false); this.green = ground(true);
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 20), new THREE.ShaderMaterial({
-      side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uSun: { value: SUN }, uHue: hue.sky, uTime: hue.time }, vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform vec3 uSun; uniform float uHue, uTime; varying vec3 vDir;
+      side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uSun: { value: SUN }, uHue: hue.sky, uTime: hue.time, uA: { value: c3(0) }, uB: { value: c3(0) }, uC: { value: c3(0) }, uD: { value: c3(0) }, uGlare: { value: c3(0) }, uAurora: { value: 0 }, uStars: { value: 0 } }, vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform vec3 uSun, uA, uB, uC, uD, uGlare; uniform float uHue, uTime, uAurora, uStars; varying vec3 vDir;
 float h(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
-void main(){ vec3 d = normalize(vDir); float y = d.y; vec3 c = mix(vec3(0.86, 0.30, 0.34), vec3(1.0, 0.55, 0.32), smoothstep(-0.4, 0.02, y)); c = mix(c, vec3(0.16, 0.48, 0.86), smoothstep(0.0, 0.30, y)); c = mix(c, vec3(0.03, 0.09, 0.42), smoothstep(0.22, 0.9, y));
- float s = max(dot(d, uSun), 0.0); c += vec3(1.0, 0.75, 0.45) * (pow(s, 6.0) * 0.28 + pow(s, 90.0) * 0.6); vec3 q = floor(d * 90.0) / 90.0; c += step(0.99925, dot(normalize(q + 0.005), uSun)) * 2.0;
- vec3 g = floor(d * 130.0); c += step(0.9965, h(g)) * smoothstep(0.3, 0.8, y) * 0.5 * (0.6 + 0.4 * sin(uTime * 2.0 + h(g.zxy) * 20.0));
+float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i.xyx), h((i + vec2(1.0, 0.0)).xyx), f.x), mix(h((i + vec2(0.0, 1.0)).xyx), h((i + 1.0).xyx), f.x), f.y); }
+void main(){ vec3 d = normalize(vDir); float y = d.y; vec3 c = mix(uA, uB, smoothstep(-0.4, 0.02, y)); c = mix(c, uC, smoothstep(0.0, 0.32, y)); c = mix(c, uD, smoothstep(0.24, 0.95, y));
+ float s = max(dot(d, uSun), 0.0); c += uGlare * (pow(s, 6.0) * 0.26 + pow(s, 90.0) * 0.5) + uGlare * smoothstep(0.99905, 0.99935, s) * 2.6;
+ vec2 w = d.xz / (abs(y) + 0.16); float veil = n2(w * vec2(0.8, 2.3) + vec2(uTime * 0.006, 0.0)) * 0.6 + n2(w * vec2(2.1, 6.0)) * 0.4; c = mix(c, mix(c, vec3(1.0, 0.94, 0.9), 0.55), smoothstep(0.55, 0.9, veil) * smoothstep(0.03, 0.3, y));
+ vec3 q = d * 150.0, g = floor(q); vec3 o = fract(q) - 0.5; float a = h(g); c += step(0.988, a) * smoothstep(0.32, 0.0, length(o)) * smoothstep(0.1, 0.7, y) * uStars * (0.6 + 0.4 * sin(uTime * 2.0 + a * 900.0)) * 1.6;
+ if (uAurora > 0.0 && y > 0.0) { vec2 p = d.xz / (y + 0.25); float f = 0.0; for (int i = 0; i < 3; i++) { float k = float(i); float line = p.y * 1.2 + sin(p.x * (1.1 + k * 0.5) + uTime * (0.10 + k * 0.05) + k * 2.0) * 0.55 - 0.5 + k * 0.7; f += exp(-abs(line) * 5.0) * (0.55 + 0.45 * n2(vec2(p.x * 9.0 + k * 7.0, uTime * 0.3))); } c += mix(vec3(0.10, 1.0, 0.62), vec3(0.62, 0.25, 1.0), smoothstep(0.15, 0.8, y)) * f * uAurora * smoothstep(0.02, 0.2, y); }
  float l = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(vec3(0.56, 0.60, 0.70) * (l * 0.75 + 0.05), c, uHue); gl_FragColor = vec4(c, 1.0);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }` })); this.sky.renderOrder = -2; s.add(this.sky);
-    // a ringed planet, built from blocks like everything else
-    const giant = new THREE.Group(), dots: THREE.Matrix4[] = [], tint: THREE.Color[] = [], m = new THREE.Matrix4(); for (let x = -9; x <= 9; x++) for (let y = -9; y <= 9; y++) for (let z = -9; z <= 9; z++) { const r = Math.hypot(x, y, z); if (r < 9.2 && r > 8) { dots.push(m.clone().setPosition(x, y, z)); tint.push(new THREE.Color([0x9a5bb8, 0xd77aa8, 0x6d4bb0, 0xb86fc4][Math.abs(Math.floor((y + Math.sin(x * 0.5) * 0.8) / 2)) % 4])); } }
-    for (let a = 0; a < 220; a++) { const r = 12.5 + (a % 4) * 1.1, t = a / 220 * Math.PI * 2; dots.push(new THREE.Matrix4().makeRotationY(t).setPosition(Math.cos(t) * r, 0, Math.sin(t) * r)); tint.push(new THREE.Color(a % 4 === 1 ? 0xffe3b8 : 0x8f7ad0)); }
-    const ball = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), this.distant(false), dots.length); dots.forEach((d, i) => { ball.setMatrixAt(i, d); ball.setColorAt(i, tint[i]); }); giant.add(ball); giant.position.set(120, 120, -250); giant.scale.setScalar(4.6); giant.rotation.set(0.42, 0, -0.32); this.far.add(giant);
-    // islands too far to reach
-    const cubes: [number, number, number, number, THREE.Color][] = [], tone = (c: number) => new THREE.Color(c); for (const [ix, iy, iz, r] of [[-70, 4, 60, 13], [175, 18, 95, 16], [-95, 30, -30, 18], [170, -6, 10, 12], [40, 34, -110, 22], [-60, -10, 170, 10], [160, 26, 190, 14]]) for (let x = -r; x <= r; x += 2) for (let z = -r; z <= r; z += 2) { const t = 1 - Math.hypot(x, z) / r - noise(x / 4 + ix, z / 4) * 0.25; if (t <= 0) continue; const deep = 2 + t * r * 0.9 + noise(x / 3, z / 3, 5) * 4; cubes.push([ix + x, iy, iz + z, 1.6, tone(0x74c94f)], [ix + x, iy - 1 - deep / 2, iz + z, deep, tone(0x8b86a0)]); if (noise(x * 1.7 + ix, z * 1.7, 9) > 0.8) cubes.push([ix + x, iy + 4, iz + z, 5, tone(0xff96c5)]); }
-    const isles = new THREE.InstancedMesh(new THREE.BoxGeometry(2, 1, 2), this.distant(), cubes.length); cubes.forEach(([x, y, z, h, c], i) => { isles.setMatrixAt(i, new THREE.Matrix4().makeScale(h === 5 ? 1.8 : 1, h, h === 5 ? 1.8 : 1).setPosition(x, y, z)); isles.setColorAt(i, c); }); this.far.add(isles); s.add(this.far);
-    this.clouds = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.72, depthWrite: false }), 150); this.clouds.frustumCulled = false; s.add(this.clouds);
+    this.clouds = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), this.distant(true, 0.32), 170); this.clouds.frustumCulled = false; s.add(this.clouds); this.dress('sunbreak');
   }
-  private distant(fog = true) { const m = new THREE.MeshLambertMaterial({ fog }); m.onBeforeCompile = (p) => { Object.assign(p.uniforms, { uHue: hue.sky, uWaves: hue.waves, uTime: hue.time }); p.fragmentShader = p.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uHue;${GREY}`).replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = drain(diffuseColor.rgb, uHue);'); }; return m; }
+  private distant(fog = true, lift = 0) { const m = new THREE.MeshLambertMaterial({ fog, vertexColors: !lift }); m.onBeforeCompile = (p) => { Object.assign(p.uniforms, { uHue: hue.sky, uWaves: hue.waves, uTime: hue.time }); p.fragmentShader = p.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uHue;${GREY}`).replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = drain(diffuseColor.rgb, uHue);').replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += diffuseColor.rgb * ${lift.toFixed(2)};`); }; m.customProgramCacheKey = () => 'far' + lift; return m; }
+  /** Light, sky and what is far away, for one world. */
+  dress(id: string) {
+    const d = this.mood = MOODS[id] ?? MOODS.sunbreak, u = this.sky.material.uniforms; [u.uA, u.uB, u.uC, u.uD].forEach((q, i) => q.value.set(d.sky[i])); u.uGlare.value.set(d.sun).multiplyScalar(0.9); u.uAurora.value = d.aurora; u.uStars.value = d.stars; SUN.set(...d.at).normalize(); this.sun.color.set(d.sun); this.hemi.color.set(d.above); this.hemi.groundColor.set(d.below); this.warm.set(d.fog); this.fog.near = d.near; this.fog.far = d.far; this.shine.value.set(d.sky[2]).lerp(c3(0xffffff), 0.25); (this.clouds.material as THREE.MeshLambertMaterial).color.set(d.cloud);
+    for (const q of [...this.far.children]) { this.far.remove(q); q.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } }); }
+    // a planet with rings
+    const giant = new THREE.Group(), ball = new THREE.SphereGeometry(9, 72, 48), col: number[] = [], at = ball.getAttribute('position'), tones = d.planet.map(c3), t = new THREE.Color(); for (let i = 0; i < at.count; i++) { const x = at.getX(i), y = at.getY(i), z = at.getZ(i), b = y * 0.62 + noise(x * 0.35 + 40, z * 0.35 + y * 0.5, 3) * 1.6 + 20, k = Math.floor(b), w = Math.min(1, (b - k) * 3); t.copy(tones[k % 3]).lerp(tones[(k + 1) % 3], w); col.push(t.r, t.g, t.b); } ball.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    const ring = new THREE.RingGeometry(11.6, 17, 128, 14).rotateX(-Math.PI / 2), rp = ring.getAttribute('position'), rc: number[] = []; for (let i = 0; i < rp.count; i++) { const r = Math.hypot(rp.getX(i), rp.getZ(i)); t.copy(tones[3]).lerp(tones[2], noise(r * 2.3, 1, 8)); rc.push(t.r, t.g, t.b); } ring.setAttribute('color', new THREE.Float32BufferAttribute(rc, 3)); const rm = this.distant(false); rm.side = THREE.DoubleSide; rm.transparent = true; rm.opacity = 0.82;
+    giant.add(new THREE.Mesh(ball, this.distant(false)), new THREE.Mesh(ring, rm)); giant.position.set(120, 120, -250); giant.scale.setScalar(4.6); giant.rotation.set(0.42, 0, -0.32); this.far.add(giant);
+    // islands too far to reach: a cap of green on a root of rock, with round trees
+    const pos: number[] = [], tint: number[] = [], idx: number[] = [], top = c3(d.isle[0]), rock = c3(d.isle[1]), tree = c3(d.isle[2]), put = (x: number, y: number, z: number, c: THREE.Color, k = 1) => { pos.push(x, y, z); tint.push(c.r * k, c.g * k, c.b * k); return pos.length / 3 - 1; };
+    for (const [ix, iy, iz, r] of [[-70, 4, 60, 13], [175, 18, 95, 16], [-95, 30, -30, 18], [170, -6, 10, 12], [40, 34, -110, 22], [-60, -10, 170, 10], [160, 26, 190, 14]]) {
+      const N = 28, wob = (a: number, s: number) => 0.8 + noise(Math.cos(a) * 1.8 + ix, Math.sin(a) * 1.8 + iz, s) * 0.4, rows: number[][] = [], shelf = [[0.01, 1.6, 0], [0.45, 1.3, 0], [0.8, 0.6, 0], [1, 0, 0], [1.02, -0.7, 1], [0.8, -3, 1], [0.5, -r * 0.55, 1], [0.24, -r * 0.95, 1], [0.01, -r * 1.35, 1]];
+      for (const [k, y, side] of shelf) rows.push(Array.from({ length: N }, (_, i) => { const a = i / N * Math.PI * 2, w = wob(a, 5) * k * r, j = side ? noise(i * 0.9 + y, y, 7) * 2 : noise(i, k * 5, 6) * 0.9; return put(ix + Math.cos(a) * w, iy + y - j, iz + Math.sin(a) * w, side ? rock : top, 0.85 + noise(i * 0.7, y, 9) * 0.3); }));
+      for (let q = 1; q < rows.length; q++) for (let i = 0; i < N; i++) { const a = rows[q - 1][i], b = rows[q - 1][(i + 1) % N], c = rows[q][i], e = rows[q][(i + 1) % N]; idx.push(a, b, c, b, e, c); }
+      for (let i = 0; i < r * 0.8; i++) { const a = noise(i * 3.3, ix, 2) * 6.28 * 2, w = noise(i * 1.7, iz, 4) * r * 0.8, x = ix + Math.cos(a) * w, z = iz + Math.sin(a) * w, s = 1.4 + noise(i, 5, 5) * 1.6, g = new THREE.IcosahedronGeometry(s, 1), p = g.getAttribute('position'); for (let k = 0; k < p.count; k++) idx.push(put(x + p.getX(k), iy + 1.6 + s + p.getY(k), z + p.getZ(k), tree, 0.8 + (p.getY(k) / s + 1) * 0.16)); g.dispose(); }
+    }
+    const isles = new THREE.BufferGeometry(); isles.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); isles.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3)); isles.setIndex(idx); isles.computeVertexNormals(); this.far.add(new THREE.Mesh(isles, this.distant()));
+    if (d.sea) { const [y, deep, foam] = d.sea, m = new THREE.ShaderMaterial({ fog: false, uniforms: { uTime: hue.time, uHue: hue.sky, uDeep: { value: c3(deep) }, uFoam: { value: c3(foam) }, uFog: { value: this.fog.color }, uEye: { value: new THREE.Vector3() } }, vertexShader: 'varying vec3 vP; void main(){ vP = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0); }', fragmentShader: `uniform float uTime, uHue; uniform vec3 uDeep, uFoam, uFog; varying vec3 vP;
+void main(){ vec2 p = vP.xz * 0.22; float a = sin(p.x + sin(p.y * 0.7 + uTime * 0.5) * 1.3 + uTime * 0.4), b = sin(p.y * 1.3 + sin(p.x * 0.9 - uTime * 0.4) * 1.6), l = smoothstep(0.93, 1.0, 1.0 - abs(a * 0.5 + b * 0.5)); vec3 c = mix(uDeep, uFoam, l * 0.35 + (a * b * 0.5 + 0.5) * 0.12); float d = length(vP - cameraPosition), k = smoothstep(40.0, 330.0, d); float g = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(vec3(0.5, 0.53, 0.62) * (g * 0.75 + 0.05), c, uHue); gl_FragColor = vec4(mix(c, uFog, k), 1.0);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}` }); const q = new THREE.Mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), m); q.position.set(48, y, 90); this.far.add(q); }
+  }
 
   /** Rebuilds at most `most` chunks. */
   refresh(most = 3) {
     for (const c of this.voxels.dirty) {
-      if (most-- <= 0) return; this.voxels.dirty.delete(c); const d = mesh(this.voxels, c); let m = this.chunks.get(c);
-      if (!m) { m = new THREE.Mesh(new THREE.BufferGeometry(), this.stuff); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; this.chunks.set(c, m); this.scene.add(m); }
-      m.geometry.dispose(); const g = m.geometry = new THREE.BufferGeometry(); m.visible = d.idx.length > 0; if (!m.visible) continue;
-      g.setAttribute('position', new THREE.BufferAttribute(d.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(d.nor, 3, true)); g.setAttribute('face', new THREE.BufferAttribute(d.uv, 2)); g.setAttribute('info', new THREE.BufferAttribute(d.info, 3)); g.setIndex(new THREE.BufferAttribute(d.idx, 1)); g.computeBoundingSphere();
+      if (most-- <= 0) return; this.voxels.dirty.delete(c); const d = mesh(this.voxels, c); let pair = this.chunks.get(c);
+      if (!pair) { pair = [new THREE.Mesh(new THREE.BufferGeometry(), this.stuff), new THREE.Mesh(new THREE.BufferGeometry(), this.green)]; pair[0].castShadow = true; for (const m of pair) { m.receiveShadow = true; m.matrixAutoUpdate = false; this.scene.add(m); } this.chunks.set(c, pair); }
+      this.fill(pair[0], d.solid); this.fill(pair[1], d.plants);
     }
   }
+  private fill(m: THREE.Mesh, d: Shape) { m.geometry.dispose(); const g = m.geometry = new THREE.BufferGeometry(); m.visible = d.idx.length > 0; if (!m.visible) return; g.setAttribute('position', new THREE.BufferAttribute(d.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(d.nor, 3, true)); g.setAttribute('face', new THREE.BufferAttribute(d.uv, 2)); g.setAttribute('info', new THREE.BufferAttribute(d.info, 4)); g.setAttribute('rim', new THREE.BufferAttribute(d.rim, 4, true)); g.setIndex(new THREE.BufferAttribute(d.idx, 1)); g.computeBoundingSphere(); }
   /** Swaps the world for a fresh one. */
   use(v: Voxels) { this.voxels = v; for (let i = 0; i < (SX / CHUNK) * (SZ / CHUNK); i++) v.dirty.add(i); }
   update(cam: THREE.Camera, time: number, k: number) {
-    hue.time.value = time; hue.sky.value = k; this.sky.position.copy(cam.position); this.fog.color.copy(this.cold).lerp(this.warm, k); this.hemi.intensity = 1.7 - k * 0.3; this.sun.intensity = 1.9 + k * 1.4;
+    const d = this.mood; hue.time.value = time; hue.sky.value = k; this.sky.position.copy(cam.position); this.fog.color.copy(this.cold).lerp(this.warm, k); this.hemi.intensity = d.fill + 0.2 * (1 - k); this.sun.intensity = d.bright * (0.58 + k * 0.42);
     const t = this.sun.target.position, q = 88 / 2048 * 8; t.set(Math.round(cam.position.x / q) * q, 14, Math.round(cam.position.z / q) * q); this.sun.position.copy(t).addScaledVector(SUN, 100);
-    const m = new THREE.Matrix4(); for (let i = 0; i < 150; i++) { const g = Math.floor(i / 5), n = (a: number) => noise(g * 7.3 + a, a * 3.1, 21), low = g % 3 !== 0, w = 9 + noise(i, 3, 4) * 16, x = ((n(1) * 460 + time * (low ? 0.8 : 1.6) + (noise(i, 9, 2) - 0.5) * 26) % 460) - 180, z = n(2) * 420 - 130 + (noise(i, 5, 8) - 0.5) * 22; m.makeScale(w, 2 + (i % 5 === 0 ? 1.5 : 0), w * 0.7).setPosition(x, low ? -22 - n(3) * 14 : 72 + n(3) * 20, z); this.clouds.setMatrixAt(i, m); } this.clouds.instanceMatrix.needsUpdate = true;
+    const m = new THREE.Matrix4(); for (let i = 0; i < 170; i++) { const g = Math.floor(i / 10), n = (a: number) => noise(g * 7.3 + a, a * 3.1, 21), low = g % 3 !== 0, e = i % 10, s = 1 - Math.abs(e - 4.5) / 6.5, w = (5 + noise(i, 3, 4) * 7) * s, x = ((n(1) * 460 + time * (low ? 0.8 : 1.6)) % 460) - 180 + (e - 4.5) * 5.2, z = n(2) * 420 - 130 + (noise(i, 5, 8) - 0.5) * 11; m.makeScale(w * 1.25, w * 0.62, w).setPosition(x, (low && !d.sea ? -26 - n(3) * 14 : 74 + n(3) * 22) + w * 0.3, z); this.clouds.setMatrixAt(i, m); } this.clouds.instanceMatrix.needsUpdate = true;
   }
 }
