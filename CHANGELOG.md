@@ -2,6 +2,14 @@
 
 Versions are X.Y.Z: X breaks saves or changes the game, Y adds a feature, Z fixes one.
 
+## 0.8.0
+
+A cast for each world.
+
+- Sunbreak: hooded bones with crossbows, hounds, axemen and witches. Glasswater: drowned corsairs that aim a red line at you, bats that dive, axemen that split the ice, crystal crabs and singers. Rustroot: tin troopers, moles that come up beside you, dynamite, wardens behind a shield, gargoyles and pods.
+- Seven new ways of attacking, and real walking, aiming and striking animations.
+- Jumping to the rim of an island that is not awake no longer leaves you stuck there.
+
 ## 0.7.0
 
 The forge.

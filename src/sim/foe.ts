@@ -1,21 +1,30 @@
 /** What the Hush sends, and how it thinks. Every attack is announced before it lands. */
 import type { Game } from './game.ts';
-export type Kind = 'husk' | 'nib' | 'brute' | 'seer' | 'mortar' | 'dummy' | 'skimmer' | 'chime' | 'tidewright' | 'pod' | 'hopper' | 'bulb' | 'gardener';
+export type Kind = 'husk' | 'nib' | 'brute' | 'seer' | 'mortar' | 'dummy' | 'skimmer' | 'chime' | 'tidewright' | 'pod' | 'hopper' | 'bulb' | 'gardener' | 'corsair' | 'rimewing' | 'drowned' | 'trooper' | 'digger' | 'sapper' | 'warden';
 export interface Sort { name: string; hp: number; r: number; h: number; speed: number; /** Seconds of warning before it attacks. */ warn: number; rest: number; dmg: number; near: number; far: number; xp: number; about: string }
 export const SORTS: Record<Kind, Sort> = {
   dummy: { name: 'Dummy', hp: 100, r: 0.4, h: 1.8, speed: 0, warn: 1, rest: 1, dmg: 0, near: 0, far: 0, xp: 0, about: '' },
-  husk: { name: 'Husk', hp: 52, r: 0.4, h: 1.85, speed: 3.7, warn: 0.55, rest: 1.7, dmg: 7, near: 7, far: 26, xp: 12, about: 'An empty suit with a blaster' },
-  nib: { name: 'Nib', hp: 20, r: 0.36, h: 0.72, speed: 6.6, warn: 0.38, rest: 0.9, dmg: 9, near: 0, far: 2.6, xp: 6, about: 'A block that bites' },
+  husk: { name: 'Husk', hp: 52, r: 0.4, h: 1.85, speed: 3.7, warn: 0.55, rest: 1.7, dmg: 7, near: 7, far: 26, xp: 12, about: 'Bones under a hood, with a crossbow' },
+  nib: { name: 'Nib', hp: 20, r: 0.42, h: 0.95, speed: 6.6, warn: 0.38, rest: 0.9, dmg: 9, near: 0, far: 2.6, xp: 6, about: 'What is left of the dogs' },
   brute: { name: 'Brute', hp: 210, r: 0.75, h: 2.6, speed: 2.5, warn: 0.8, rest: 2.3, dmg: 24, near: 4, far: 24, xp: 35, about: 'Throws pieces of the island' },
-  seer: { name: 'Seer', hp: 46, r: 0.5, h: 1, speed: 4.6, warn: 0.7, rest: 2.6, dmg: 13, near: 9, far: 28, xp: 18, about: 'An eye whose shots follow' },
+  seer: { name: 'Seer', hp: 46, r: 0.45, h: 1.8, speed: 4.6, warn: 0.7, rest: 2.6, dmg: 13, near: 9, far: 28, xp: 18, about: 'Its spells follow you' },
   mortar: { name: 'Mortar', hp: 3400, r: 1.7, h: 5.6, speed: 3, warn: 0.9, rest: 1.5, dmg: 18, near: 6, far: 60, xp: 400, about: 'He built these islands' },
   skimmer: { name: 'Skimmer', hp: 74, r: 0.55, h: 1.15, speed: 4.4, warn: 0.75, rest: 1.8, dmg: 17, near: 5, far: 22, xp: 16, about: 'Runs in a straight line and cannot stop' },
-  chime: { name: 'Chime', hp: 58, r: 0.55, h: 1.5, speed: 3.4, warn: 1, rest: 9, dmg: 0, near: 13, far: 30, xp: 24, about: 'Its song keeps the others whole' },
+  chime: { name: 'Chime', hp: 58, r: 0.45, h: 1.75, speed: 3.4, warn: 1, rest: 9, dmg: 0, near: 13, far: 30, xp: 24, about: 'Its song keeps the others whole' },
   tidewright: { name: 'Tidewright', hp: 2900, r: 1.6, h: 5.4, speed: 5.5, warn: 0.85, rest: 1.3, dmg: 17, near: 12, far: 60, xp: 500, about: 'Steers the ice' },
   pod: { name: 'Pod', hp: 82, r: 0.6, h: 1.7, speed: 0, warn: 0.7, rest: 2.4, dmg: 13, near: 0, far: 26, xp: 18, about: 'Rooted, and spits three seeds' },
   hopper: { name: 'Hopper', hp: 92, r: 0.6, h: 1.4, speed: 3.6, warn: 0.6, rest: 1.9, dmg: 15, near: 3, far: 15, xp: 20, about: 'Lands where you are standing' },
   bulb: { name: 'Bulb', hp: 190, r: 0.95, h: 2.3, speed: 0, warn: 1, rest: 9, dmg: 0, near: 0, far: 0, xp: 20, about: 'Keeps the Gardener shut' },
   gardener: { name: 'The Gardener', hp: 2700, r: 2.1, h: 6.6, speed: 0, warn: 0.9, rest: 0.9, dmg: 18, near: 0, far: 60, xp: 700, about: 'A plant that learned to fly a ship' },
+  // Glasswater
+  corsair: { name: 'Corsair', hp: 58, r: 0.4, h: 1.85, speed: 3.4, warn: 1, rest: 2.1, dmg: 17, near: 9, far: 34, xp: 16, about: 'Aims a red line at you, then one fast bolt' },
+  rimewing: { name: 'Rimewing', hp: 34, r: 0.5, h: 0.9, speed: 5.6, warn: 0.5, rest: 1.9, dmg: 11, near: 5, far: 24, xp: 11, about: 'Circles overhead and dives' },
+  drowned: { name: 'Drowned', hp: 190, r: 0.6, h: 2.4, speed: 3.5, warn: 0.75, rest: 1.9, dmg: 20, near: 2.4, far: 16, xp: 32, about: 'Splits the ground in a line with its axe' },
+  // Rustroot
+  trooper: { name: 'Trooper', hp: 62, r: 0.42, h: 1.9, speed: 3, warn: 0.7, rest: 2.2, dmg: 7, near: 7, far: 28, xp: 15, about: 'Sweeps you with a fan of shots' },
+  digger: { name: 'Digger', hp: 50, r: 0.45, h: 1.45, speed: 3.6, warn: 0.38, rest: 1.2, dmg: 13, near: 0, far: 2.8, xp: 14, about: 'Travels underground and comes up beside you' },
+  sapper: { name: 'Sapper', hp: 56, r: 0.45, h: 1.5, speed: 3.2, warn: 0.6, rest: 2.7, dmg: 19, near: 8, far: 26, xp: 17, about: 'Throws dynamite; get out of the circle' },
+  warden: { name: 'Warden', hp: 180, r: 0.6, h: 2.35, speed: 3.1, warn: 0.65, rest: 1.8, dmg: 21, near: 1.5, far: 11, xp: 34, about: 'Its shield stops nearly everything from the front' },
 };
 export type Mood = 'rise' | 'move' | 'warn' | 'act' | 'fall';
 export interface Foe { id: number; kind: Kind; x: number; y: number; z: number; vx: number; vy: number; vz: number; r: number; h: number; ground: boolean; hp: number; max: number; yaw: number; born: number; hurtAt: number; burn: number; mood: Mood; /** Seconds left in this mood. */ left: number; rest: number; shots: number; side: number; stuck: number; plan: 'volley' | 'slam' | 'gaze' | 'call' | 'spikes' | 'tide' | 'hail' | 'dive' | 'sweep' | 'roots' | ''; /** The Gardener shows its heart. */ open: boolean; /** Out of reach below the ice. */ under: boolean; /** Last time a chime kept it from harm. */ sung: number; phase: number; pitch: number; beam: { x: number; y: number; z: number } | null; stride: number; /** Seconds without seeing Wick or getting any closer. */ lost: number; /** A name of its own, and how much bigger than its kind. */ name: string; grow: number; chill: number; /** Until when it is frozen, slowed or held. */ frozen: number; slow: number }
@@ -24,16 +33,17 @@ export const makeFoe = (id: number, kind: Kind, x: number, y: number, z: number,
 export const SONG = 9;
 /** The weak spot of each guardian: how far in front, how high, how wide. */
 const WEAK: Partial<Record<Kind, [number, number, number]>> = { mortar: [1.5, 3.1, 0.8], tidewright: [1.15, 4.15, 0.85], gardener: [1.5, 4.4, 1.25] };
+/** Those whose head is a big target. */
 export const heart = (f: Foe) => { const [d, h] = WEAK[f.kind] ?? [0, f.h * 0.7]; return { x: f.x - Math.sin(f.yaw) * d, y: f.y + h, z: f.z - Math.cos(f.yaw) * d }; };
 /** Where a straight line first touches a foe: how far, and whether it is the weak spot. */
 export function strike(f: Foe, x: number, y: number, z: number, dx: number, dy: number, dz: number, max: number, grow = 0) {
-  const r = f.r + 0.08 + grow; let lo = 0, hi = max;
+  if (f.under) return null; const r = f.r + 0.08 + grow; let lo = 0, hi = max;
   for (const [o, d, a, b] of [[x, dx, f.x - r, f.x + r], [y, dy, f.y - grow, f.y + f.h + grow], [z, dz, f.z - r, f.z + r]]) { if (Math.abs(d) < 1e-9) { if (o < a || o > b) return null; continue; } let p = (a - o) / d, q = (b - o) / d; if (p > q) [p, q] = [q, p]; lo = Math.max(lo, p); hi = Math.min(hi, q); if (lo > hi) return null; }
   const weak = WEAK[f.kind]; if (weak) { const c = heart(f), t = Math.max(0, (c.x - x) * dx + (c.y - y) * dy + (c.z - z) * dz); return { d: lo, head: t < lo + 1.9 && Math.hypot(x + dx * t - c.x, y + dy * t - c.y, z + dz * t - c.z) < weak[2] + grow }; }
-  return { d: lo, head: f.kind !== 'nib' && f.kind !== 'seer' && f.kind !== 'chime' && y + dy * Math.min(hi, lo + r) > f.y + f.h * 0.7 };
+  return { d: lo, head: f.kind !== 'nib' && f.kind !== 'seer' && f.kind !== 'rimewing' && y + dy * Math.min(hi, lo + r) > f.y + f.h * 0.7 };
 }
 const turn = (f: Foe, to: number, most: number) => { let d = to - f.yaw; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; f.yaw += Math.max(-most, Math.min(most, d)); return Math.abs(d); };
-const RED = 0xff3b5c, flies = (f: Foe) => f.kind === 'seer' || f.kind === 'chime';
+const RED = 0xff3b5c, flies = (f: Foe) => f.kind === 'seer' || f.kind === 'chime' || f.kind === 'rimewing', leaps = (f: Foe) => f.kind === 'nib' || f.kind === 'digger';
 
 export function think(f: Foe, g: Game, dt: number) {
   const p = g.player, s = SORTS[f.kind], dx = p.x - f.x, dy = p.y + 1.1 - (f.y + f.h * 0.75), dz = p.z - f.z, d = Math.hypot(dx, dz), to = Math.atan2(-dx, -dz), v = g.voxels; if (f.kind === 'dummy') return;
@@ -42,15 +52,16 @@ export function think(f: Foe, g: Game, dt: number) {
   else if (f.kind === 'mortar') { mortar(f, g, dt, d, to); return; } else if (f.kind === 'tidewright') { tidewright(f, g, dt, d, to); return; } else if (f.kind === 'gardener') { gardener(f, g, dt, to); return; } else if (f.kind === 'bulb') return;
   else if (f.mood === 'move') {
     turn(f, to, dt * 7); const sees = d < s.far && v.sees(f.x, f.y + f.h * 0.75, f.z, p.x, p.y + 1.1, p.z);
-    if (flies(f)) { const want = d < s.near ? -1 : d > s.far * 0.6 ? 1 : 0; wx = dx / d * want - dz / d * f.side * 0.7; wz = dz / d * want + dx / d * f.side * 0.7; const low = Math.max(p.y, v.floor(f.x, f.y, f.z)), high = low + 4.6 + Math.sin(g.time * 1.4 + f.id) * 1.1; f.vy += ((high - f.y) * 2.2 - f.vy) * Math.min(1, dt * 3); }
-    else if (sees && d < s.far * 0.75 && d > s.near && Math.abs(dy) < 9 && f.kind !== 'nib') { wx = -dz / d * f.side; wz = dx / d * f.side; speed *= 0.5; if (!v.solid(Math.floor(f.x + wx * 1.2), Math.floor(f.y - 0.5), Math.floor(f.z + wz * 1.2)) || (f.stuck > 0.3)) { f.side *= -1; f.stuck = 0; wx = wz = 0; } }
-    else { const w = g.nav.way(f.x, f.y, f.z); if (w) { wx = w.x; wz = w.z; } else if (d > 1.2 && v.solid(Math.floor(f.x + dx / d), Math.floor(f.y - 0.5), Math.floor(f.z + dz / d))) { wx = dx / d; wz = dz / d; } if (f.kind !== 'nib' && d < s.near && sees) { wx *= -0.6; wz *= -0.6; if (!v.solid(Math.floor(f.x + wx * 2), Math.floor(f.y - 0.5), Math.floor(f.z + wz * 2))) wx = wz = 0; } }
+    if (flies(f)) { const want = d < s.near ? -1 : d > s.far * 0.6 ? 1 : 0; wx = dx / d * want - dz / d * f.side * 0.7; wz = dz / d * want + dx / d * f.side * 0.7; const low = Math.max(p.y, v.floor(f.x, f.y, f.z)), high = low + (f.kind === 'rimewing' ? 3.1 : 4.6) + Math.sin(g.time * 1.4 + f.id) * 1.1; f.vy += ((high - f.y) * 2.2 - f.vy) * Math.min(1, dt * 3); }
+    else if (sees && d < s.far * 0.75 && d > s.near && Math.abs(dy) < 9 && !leaps(f) && f.kind !== 'warden' && f.kind !== 'drowned') { wx = -dz / d * f.side; wz = dx / d * f.side; speed *= 0.5; if (!v.solid(Math.floor(f.x + wx * 1.2), Math.floor(f.y - 0.5), Math.floor(f.z + wz * 1.2)) || (f.stuck > 0.3)) { f.side *= -1; f.stuck = 0; wx = wz = 0; } }
+    else { const w = g.nav.way(f.x, f.y, f.z); if (w) { wx = w.x; wz = w.z; } else if (d > 1.2 && v.solid(Math.floor(f.x + dx / d), Math.floor(f.y - 0.5), Math.floor(f.z + dz / d))) { wx = dx / d; wz = dz / d; } if (!leaps(f) && d < s.near && sees) { wx *= -0.6; wz *= -0.6; if (!v.solid(Math.floor(f.x + wx * 2), Math.floor(f.y - 0.5), Math.floor(f.z + wz * 2))) wx = wz = 0; } }
     if (f.kind === 'pod') wx = wz = 0;
+    if (f.kind === 'digger') { if (!f.under && d > 7 && f.ground && f.rest < 0.6) { f.under = true; g.say({ t: 'dig', foe: f }); } if (f.under) { speed *= 2.1; if (d < 2.4 || f.stuck > 0.3) { f.under = false; f.rest = 0; g.say({ t: 'dig', foe: f }); } } }
     if (f.kind === 'chime') { f.rest = 9; return drift(f, g, wx, wz, speed, dt); }
-    if (sees && f.rest <= 0 && (f.kind === 'nib' ? d < s.far && Math.abs(dy) < 2.2 : g.mayAttack(f))) { f.mood = 'warn'; f.left = s.warn / g.fierce; g.say({ t: 'warn', foe: f }); }
+    if ((sees || (f.kind === 'digger' && d < 3)) && !f.under && f.rest <= 0 && (leaps(f) ? d < s.far && Math.abs(dy) < 2.2 : g.mayAttack(f))) { f.mood = 'warn'; f.left = s.warn / g.fierce; g.say({ t: 'warn', foe: f }); }
   } else if (f.mood === 'warn') {
-    turn(f, to, dt * (f.kind === 'husk' ? 5 : 3)); if (flies(f)) f.vy *= 0.9;
-    if (f.left <= 0) { f.mood = 'act'; f.shots = f.kind === 'husk' ? 3 : 1; f.left = f.kind === 'nib' ? 0.45 : f.kind === 'brute' ? 0.5 : f.kind === 'skimmer' ? 1.15 : 0.1; if (f.kind === 'skimmer') f.pitch = to; if (f.kind === 'hopper') { const t = 0.78, q = Math.min(1, 13 / Math.max(d, 0.1)); f.vx = (p.x + p.vx * 0.25 - f.x) / t * q; f.vz = (p.z + p.vz * 0.25 - f.z) / t * q; f.vy = Math.min(13, (p.y - f.y) / t + 22 * t / 2); f.ground = false; f.left = 1.6; } if (f.kind === 'nib') { const n = Math.max(d, 0.5); f.vx = dx / n * 10; f.vz = dz / n * 10; f.vy = 4.6; f.ground = false; } }
+    turn(f, to, dt * (f.kind === 'husk' || f.kind === 'corsair' ? 5 : 3)); if (f.kind === 'corsair') f.beam = f.left > 0.12 ? { x: p.x + p.vx * 0.05, y: p.y + 1, z: p.z + p.vz * 0.05 } : f.beam; if (flies(f)) f.vy *= 0.9;
+    if (f.left <= 0) { f.mood = 'act'; f.shots = f.kind === 'husk' ? 3 : f.kind === 'trooper' ? 7 : 1; f.left = leaps(f) ? 0.45 : f.kind === 'rimewing' ? 0.85 : f.kind === 'warden' ? 0.6 : f.kind === 'drowned' ? 0.55 : f.kind === 'brute' ? 0.5 : f.kind === 'skimmer' ? 1.15 : 0.1; if (f.kind === 'skimmer') f.pitch = to; if (f.kind === 'hopper') { const t = 0.78, q = Math.min(1, 13 / Math.max(d, 0.1)); f.vx = (p.x + p.vx * 0.25 - f.x) / t * q; f.vz = (p.z + p.vz * 0.25 - f.z) / t * q; f.vy = Math.min(13, (p.y - f.y) / t + 22 * t / 2); f.ground = false; f.left = 1.6; } if (f.kind === 'rimewing' || f.kind === 'warden') { const n = Math.hypot(dx, f.kind === 'warden' ? 0 : dy, dz) || 1, q = f.kind === 'warden' ? 11 : 17; f.vx = dx / n * q; f.vz = dz / n * q; if (f.kind === 'rimewing') f.vy = dy / n * q; f.pitch = to; } if (leaps(f)) { const n = Math.max(d, 0.5); f.vx = dx / n * 10; f.vz = dz / n * 10; f.vy = 4.6; f.ground = false; } }
   } else if (f.mood === 'act') {
     if (f.kind === 'hopper') { v.move(f, dt, 22, false); if (f.ground || f.y < g.realm.low + 2) { if (f.y < g.realm.low + 2) f.hp = 0; g.quake(f.x, f.y, f.z, 4.6 * Math.sqrt(f.grow), s.dmg); f.vx = f.vz = 0; f.mood = 'move'; f.rest = s.rest * (0.8 + g.rand() * 0.5) / g.fierce; } return; }
     if (f.kind === 'pod' && f.shots) { f.shots = 0; for (const a of f.grow > 1 ? [-2, -1, 0, 1, 2] : [-1, 0, 1]) { const n = Math.max(d, 1), side = a * (1.2 + d * 0.09); lob(f, g, p.x + p.vx * 0.5 - dz / n * side, p.y, p.z + p.vz * 0.5 + dx / n * side, 0.28, 1.9, 0, s.dmg, 0xb6f24a); } }
@@ -59,11 +70,20 @@ export function think(f: Foe, g: Game, dt: number) {
       const went = Math.hypot(f.x - x, f.z - z); f.stride += went; if (f.shots && Math.hypot(p.x - f.x, p.z - f.z) < f.r + 0.75 && Math.abs(p.y - f.y) < 1.3 * f.grow) { f.shots = 0; g.hurt(s.dmg * g.harsh, f.x, f.z); g.say({ t: 'bite', foe: f }); if (p.dash <= 0) { p.vx += hx * 9; p.vz += hz * 9; p.vy = 5; p.ground = false; } }
       if (went < 15.5 * dt * 0.3 || f.left <= 0) { const crash = went < 15.5 * dt * 0.3; f.vx = f.vz = 0; if (crash) { g.say({ t: 'boom', x: f.x + hx, y: f.y + 0.6, z: f.z + hz, r: 1, colour: 0xeafcff }); if (f.grow > 1) g.crack(v.blast(f.x + hx * 1.5, f.y + 1, f.z + hz * 1.5, 2.2), f.x, f.y + 1, f.z); } f.mood = 'move'; f.rest = (crash ? 2.6 : s.rest) / g.fierce; f.slow = g.time + (crash ? 1.6 : 0.4); } return;
     }
-    if (f.kind === 'nib') { if (f.shots && Math.hypot(p.x - f.x, p.z - f.z) < 0.6 + f.r && Math.abs(p.y + 0.6 - f.y) < 1.5 * f.grow) { f.shots = 0; g.hurt(s.dmg * g.harsh, f.x, f.z); g.say({ t: 'bite', foe: f }); } }
+    if (f.kind === 'rimewing' || f.kind === 'warden') { // both go straight for where Wick was; one from above, one behind its shield
+      f.yaw = f.pitch; if (f.shots && Math.hypot(p.x - f.x, p.z - f.z) < f.r + 0.8 && Math.abs(p.y + 0.7 - f.y - f.h / 2) < 1.5 * f.grow) { f.shots = 0; g.hurt(s.dmg * g.harsh, f.x, f.z); g.say({ t: 'bite', foe: f }); if (f.kind === 'warden' && p.dash <= 0) { p.vx += f.vx * 0.8; p.vz += f.vz * 0.8; p.vy = 5; p.ground = false; } }
+      const vx = f.vx, vz = f.vz; v.move(f, dt, f.kind === 'warden' ? 22 : 0); f.stride += Math.hypot(vx, vz) * dt; if (f.kind === 'warden' && !v.solid(Math.floor(f.x + Math.sign(vx) * 0.9), Math.floor(f.y - 0.5), Math.floor(f.z + Math.sign(vz) * 0.9))) f.left = 0; if (f.y < g.realm.low + 2) f.hp = 0;
+      if (f.left <= 0 || Math.hypot(f.vx, f.vz) < Math.hypot(vx, vz) * 0.4) { f.mood = 'move'; f.pitch = 0; f.vx *= 0.2; f.vz *= 0.2; f.vy = 0; f.rest = s.rest * (0.8 + g.rand() * 0.6) / g.fierce; } return;
+    }
+    if (f.kind === 'corsair' && f.shots) { f.shots = 0; f.beam = null; const n = Math.hypot(dx, dy, dz); aimed(f, g, 'laser', dx + p.vx * n / 62 * 0.5, dy, dz + p.vz * n / 62 * 0.5, 62, s.dmg, 0); }
+    if (f.kind === 'trooper' && f.shots && f.left <= 0) { const k = (7 - f.shots - 3) * 0.075 * f.side; if (--f.shots) f.left = 0.085; else { f.left = 0.2; f.side *= -1; } const c = Math.cos(k), n = Math.sin(k); aimed(f, g, 'laser', dx * c - dz * n, dy, dx * n + dz * c, 25, s.dmg, 0.01); }
+    if (f.kind === 'sapper' && f.shots) { f.shots = 0; const x = p.x + p.vx * 0.55, z = p.z + p.vz * 0.55, t = Math.max(0.65, Math.hypot(x - f.x, z - f.z) / 17); lob(f, g, x, p.y, z, 0.22, 0, 0, 0, 0xff5a3d); g.mark(x, z, 3.1, t + 0.55, s.dmg, 0xff7a3d); }
+    if (f.kind === 'drowned' && f.shots && f.left < 0.4) { f.shots = 0; const a = Math.atan2(dx, dz); if (d < 3.6 && Math.abs(p.y - f.y) < 2) { g.hurt(s.dmg * g.harsh, f.x, f.z); g.say({ t: 'bite', foe: f }); } for (let i = 1; i <= 6; i++) g.mark(f.x + Math.sin(a) * (1 + i * 2.1), f.z + Math.cos(a) * (1 + i * 2.1), 1.35, 0.2 + i * 0.13, s.dmg * 0.8, 0x8ff0ff, f.y + 2); g.say({ t: 'boom', x: f.x + Math.sin(a) * 1.6, y: f.y + 0.2, z: f.z + Math.cos(a) * 1.6, r: 1.1, colour: 0x8ff0ff }); }
+    if (leaps(f)) { if (f.shots && Math.hypot(p.x - f.x, p.z - f.z) < 0.6 + f.r && Math.abs(p.y + 0.6 - f.y) < 1.5 * f.grow) { f.shots = 0; g.hurt(s.dmg * g.harsh, f.x, f.z); g.say({ t: 'bite', foe: f }); } }
     else if (f.shots && f.kind === 'husk' && f.left <= 0) { f.shots--; f.left = f.shots ? 0.13 : 0.25; const n = Math.hypot(dx, dy, dz), t = n / 27 * 0.55, m = 0.045; aimed(f, g, 'laser', dx + p.vx * t, dy, dz + p.vz * t, 27, s.dmg, m); }
     else if (f.shots && flies(f)) { f.shots = 0; aimed(f, g, 'orb', dx, dy, dz, 9.5, s.dmg, 0); }
     else if (f.shots && f.kind === 'brute') { f.shots = 0; if (d < 4.2) { g.quake(f.x, f.y, f.z, 6, s.dmg * 0.8); } else lob(f, g, p.x + p.vx * 0.45, p.y, p.z + p.vz * 0.45, 0.4, 2.3, 1.3, s.dmg); }
-    if (f.left <= 0 && (!f.shots || f.kind === 'nib')) { f.mood = 'move'; f.rest = s.rest * (0.8 + g.rand() * 0.6) / g.fierce; }
+    if (f.left <= 0 && (!f.shots || leaps(f))) { f.mood = 'move'; f.rest = s.rest * (0.8 + g.rand() * 0.6) / g.fierce; }
   }
   if (flies(f) ? v.sees(f.x, f.y + 0.7, f.z, p.x, p.y + 1.1, p.z) : g.nav.way(f.x, f.y, f.z) || d < 3) f.lost = 0; else if (f.mood === 'move' && (f.lost += dt) > 7) { f.lost = 0; if (g.astray(f)) return; }
   for (const o of g.foes) if (o !== f) { const ox = f.x - o.x, oz = f.z - o.z, n = Math.hypot(ox, oz), room = f.r + o.r + 0.35; if (n < room && Math.abs(o.y - f.y) < 1.5) { wx += ox / Math.max(n, 0.05) * (1 - n / room) * 1.6; wz += oz / Math.max(n, 0.05) * (1 - n / room) * 1.6; } }

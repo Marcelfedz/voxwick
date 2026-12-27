@@ -5,7 +5,7 @@ Read this before changing anything. The story is in [STORY.md](STORY.md).
 | Folder | What it is |
 |---|---|
 | `src/sim` | The whole game without pictures. Runs in Node, sixty steps a second; everything that happens comes out as events. |
-| `src/render` | Draws it. `tiles.ts` the painted surfaces, `mesher.ts` blocks to triangles (what is `SOFT` becomes slopes; the rules still see blocks), `moods.ts` the light of each world, `world.ts` sky and the grey, `hands.ts` weapons, `foes.ts` the Hush, `props.ts` beacons and Bit, `fx.ts` pieces and flashes, `picture.ts` glow and film curve. |
+| `src/render` | Draws it. `tiles.ts` the painted surfaces, `mesher.ts` blocks to triangles (what is `SOFT` becomes slopes; the rules still see blocks), `moods.ts` the light of each world, `world.ts` sky and the grey, `hands.ts` weapons, `cast.ts` the enemies that are people or animals (KayKit characters and Bonkblade's creatures, brought by `tools/models.py`), `foes.ts` the guardians and plants, `props.ts` beacons and Bit, `fx.ts` pieces and flashes, `picture.ts` glow and film curve. |
 | `src/audio.ts`, `src/ui.ts`, `src/menu.ts`, `src/main.ts` | Sound, HUD, screens, and the loop that joins everything. |
 
 A world is one file with a `Realm` in it (`src/sim/realm.ts` says what that needs): `sunbreak.ts` is the first. `story.ts` plays any of them, `realms.ts` lists them, `build.ts` has the tools to make islands, houses and trees, and `src/render/moods.ts` has its light. `tests/world.test.ts` runs on every world: it walks, jumps and flies the pads to prove that everyone and everything can be reached.
@@ -17,7 +17,7 @@ A world is one file with a `Realm` in it (`src/sim/realm.ts` says what that need
 | Changed | Run |
 |---|---|
 | Rules, enemies, map | `npm test`, then `node tools/runs.ts good 1 4 story glasswater`, `casual 1 6 story glasswater`, and the same with `survival` at the end |
-| Pictures | `node tools/play.mjs` with `--arms`, `--foes=husk,mortar`, `--story=3`, `--side` (people, chests, jobs), `--spells`, `--forge`, `--survival` or `--at=x:y:z:yaw`; `--realm=id` picks the world; `sh tools/sheet.sh s_ 4 480` joins the stills |
+| Pictures | `node tools/play.mjs` with `--arms`, `--cast`, `--foes=mortar`, `--story=3`, `--side` (people, chests, jobs), `--spells`, `--forge`, `--survival` or `--at=x:y:z:yaw`; `--realm=id` picks the world; `sh tools/sheet.sh s_ 4 480` joins the stills |
 | Screens, keys | `node tools/play.mjs --screens` |
 | Sound | `node tools/play.mjs --sound` |
 | Speed | `node tools/play.mjs --cost`; on a busy machine compare two builds in the same minute with `tools/compare.mjs` |
@@ -29,8 +29,8 @@ A world is one file with a `Realm` in it (`src/sim/realm.ts` says what that need
 | | Good | Casual |
 |---|---|---|
 | Sunbreak | 181 s, no falls | 260 s, 2.3 falls |
-| Glasswater | 210 s, no falls | 356 s, 2.8 falls |
-| Rustroot | 282 s, 0.5 falls | 337 s, 1.2 falls |
+| Glasswater | 228 s, 0.3 falls | 375 s, 2.5 falls |
+| Rustroot | 286 s, 1 fall | 380 s, 2.9 falls |
 | Survival | wave 13 | wave 4 |
 
 ## Learnt the hard way
