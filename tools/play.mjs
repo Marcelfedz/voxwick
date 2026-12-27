@@ -5,6 +5,7 @@
  *   --realm=id                   which world the rest happens in
  *   --side                       people asleep and awake, a chest, and each kind of job
  *   --spells                     every spell, small and big
+ *   --skills                     the skill map with real clicks
  *   --forge                      Nell's stall, the bench with real clicks, and the forge from the map of worlds
  *   --colour                     with every beacon lit
  *   --arms                       every weapon: at rest, firing, aiming, reloading; the fireball, the wall and the nova
@@ -12,7 +13,7 @@
  *   --cast                       everyone who lives in the three worlds: standing, warning and attacking
  *   --screens                    title, start, pause, falling and the end, with real clicks and keys
  *   --story[=zone]               the bot plays, with a still every few seconds
- *   --survival                   the bot in the endless mode, and the three gifts
+ *   --survival                   the bot in the endless mode, against the waves
  *   --sound                      loudness of the music, of shots and of a fight
  *   --cost                       milliseconds per frame, waiting for the graphics card
  *   --size=1600x900 --nobuild --headed
@@ -84,13 +85,17 @@ if (args.forge) {
   await page.evaluate(() => { const g = window.__vox.game(), q = g.realm.forges[0]; Object.assign(g.player, { x: q.x + 2, y: q.y, z: q.z + 2 }); }); await page.waitForTimeout(400); await page.keyboard.down('KeyG'); await page.waitForTimeout(1100); await page.keyboard.up('KeyG'); ok('G opens the forge', await screen() === 'forge', await screen()); await shot('z_2bench'); await page.click('[data-go="forge:ember"]'); await page.click('[data-go="forge:pip"]'); await page.waitForTimeout(200); await shot('z_3bench'); const g = () => page.evaluate(() => { const g = window.__vox.game(); return { purse: g.purse, ember: g.mk('ember'), pip: g.mk('pip'), kept: JSON.parse(localStorage.getItem('voxwick')).journey.hero.coins }; }); const a = await g(); ok('two marks were paid and saved', a.purse === 250 && a.ember === 3 && a.pip === 2 && a.kept === 250, JSON.stringify(a));
   await page.waitForTimeout(1200); await page.keyboard.press('Escape'); await page.waitForTimeout(500); ok('Escape goes back to the game', await screen() === 'play', await screen()); await shot('z_4back'); await page.evaluate(() => document.exitPointerLock()); await page.waitForTimeout(400); await page.click('[data-go=leave]'); await page.waitForTimeout(300); await page.click('[data-go=worlds]'); await page.click('[data-go=bench]'); await page.waitForTimeout(300); await page.click('[data-go="forge:volt"]'); await page.waitForTimeout(200); await shot('z_5map'); ok('the forge works from the map too', await page.evaluate(() => JSON.parse(localStorage.getItem('voxwick')).journey.hero.tools.volt) === 2); await page.click('[data-go=worlds]'); await page.waitForTimeout(200); await shot('z_6worlds');
 }
+if (args.skills) {
+  await page.click('[data-go="intro:sunbreak"]'); await page.click('[data-go="play:sunbreak"]'); await page.waitForTimeout(900); await page.evaluate(() => { const g = window.__vox.game(); g.hurt = () => {}; g.gain(420); }); await page.waitForTimeout(500); await shot('k_1level'); await page.keyboard.press('Tab'); await page.waitForTimeout(400); ok('Tab opens the skills', await screen() === 'skills', await screen()); await shot('k_2map');
+  await page.click('[data-spot=hot]'); await page.click('[data-spot=river]'); await page.click('[data-spot=heart]'); await page.mouse.move(5, 5); await page.waitForTimeout(150); await shot('k_3map'); const st = () => page.evaluate(() => { const g = window.__vox.game(); return { left: g.points, level: g.level, has: [...g.taken.keys()].join(), kept: JSON.parse(localStorage.getItem('voxwick')).journey.hero.taken.length }; }); const a = await st(); ok('three clicks, three points, saved', a.level - a.left === 3 && a.has === 'hot,river,heart' && a.kept === 3, JSON.stringify(a));
+  await page.click('[data-spot=echo]'); ok('what is shut does nothing', (await st()).left === a.left); await page.click('[data-go=reskill]'); await page.waitForTimeout(100); ok('every point comes back', (await st()).left === a.level); await page.waitForTimeout(1200); await page.keyboard.press('Tab'); await page.waitForTimeout(500); ok('Tab goes back to the game', await screen() === 'play', await screen());
+}
 if (args.spells) {
   await page.evaluate(() => { const v = window.__vox; v.place(48.5, 14, 140); v.colour(); const g = v.game(); g.hurt = () => {}; for (const s of ['volt', 'rime', 'thorn']) g.study(s); g.foes = []; for (const x of [46.5, 48.5, 50.5]) { const f = g.spawn('dummy', x, 14, 131); f.hp = f.max = 4000; } }); await run(1, { swap: 1 }); await run(60);
   for (const s of ['ember', 'volt', 'rime', 'thorn']) { await page.evaluate(() => { window.__vox.game().arms.mana = 100; }); await run(9, { fire: true }); await shot(`y_${s}1`); await run(30); await run(55, { alt: true }); await shot(`y_${s}2`); await run(s === 'volt' ? 16 : 26); await shot(`y_${s}3`); await run(50); await shot(`y_${s}4`); await run(80); await run(1, { swap: 1 }); await run(20); }
 }
 if (args.survival) {
   await page.evaluate(() => { const v = window.__vox; v.manual(true); v.start('survival'); }); for (let k = 0; k < 7; k++) { await page.evaluate(() => window.__vox.bot(230)); await shot(`v_${k}`); }
-  await page.evaluate(() => { window.__vox.game().gain(400); window.__vox.run(2); }); await shot('v_offer'); const was = await page.evaluate(() => window.__vox.game().taken.size); await run(1, { swap: 2 }); ok('2 takes the second gift', await page.evaluate(() => [...window.__vox.game().taken.values()].reduce((a, b) => a + b, 0)) > was);
 }
 if (args.story) {
   const z = args.story === true ? 0 : +args.story; await page.evaluate((z) => { const v = window.__vox; v.manual(true); v.start(); const g = v.game(); g.rand(); if (z) { const s = g.story; for (let n = 0; n < z; n++) s.light(g); s.entered = z - 1; for (let k = 0; k < 400; k++) { s.step(g, 0.03, false); g.events = []; } s.lines = []; const at = [0, [48.5, 14, 156], [48.5, 14, 99], [48.5, 18, 57]][z]; v.place(...at); v.colour(); } }, z);

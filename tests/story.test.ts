@@ -6,7 +6,7 @@ import { idle } from '../src/sim/player.ts';
 import { bridgeBlocks } from '../src/sim/realm.ts';
 import { SUNBREAK } from '../src/sim/sunbreak.ts';
 const { islands: ISLANDS, prisms: PRISMS, bridges: BRIDGES } = SUNBREAK;
-const steps = (g: Game, n: number, use = false) => { for (let k = 0; k < n; k++) g.step({ ...idle(), use, swap: g.offer ? 1 : 0 }); };
+const steps = (g: Game, n: number, use = false) => { for (let k = 0; k < n; k++) g.step({ ...idle(), use }); };
 
 test('a good player can finish the world', () => { const g = new Game('story'), b = new Bot(true), s = g.story!; for (let k = 0; k < 60 * 600 && !s.won; k++) { g.step(b.act(g)); g.events = []; if (g.down) s.again(g); } assert.ok(s.won, s.task); assert.equal(s.lit, 4); assert.ok(s.falls <= 4, String(s.falls)); });
 test('lighting a beacon needs Wick near, then builds the bridge and teaches a shape', () => {

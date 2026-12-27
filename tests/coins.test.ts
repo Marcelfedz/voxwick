@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { Bot } from '../src/sim/bot.ts';
 import { Game } from '../src/sim/game.ts';
 import { idle } from '../src/sim/player.ts';
-const run = (g: Game, n: number) => { for (let k = 0; k < n; k++) g.step({ ...idle(), swap: g.offer ? 1 : 0 }); };
+const run = (g: Game, n: number) => { for (let k = 0; k < n; k++) g.step({ ...idle() }); };
 test('every coin that is spilled ends in the purse, wherever it falls', () => { const g = new Game(); g.spill(g.player.x + 4, g.player.y + 1, g.player.z, 23); g.spill(5, 40, 5, 9); assert.equal(g.hero().coins, 32); run(g, 480); assert.equal(g.purse, 32); assert.equal(g.coins.length, 0); });
 test('foes leave coins, and named ones many more', () => { const g = new Game(), f = g.spawn('husk', 48.5, 14, 170), b = g.spawn('nib', 46.5, 14, 170); g.wound(f, 1e4, false, 0, 0, 0); const one = g.hero().coins!; assert.ok(one >= 2 && one <= 6, String(one)); g.giant(b, 'Big', 2, 10); g.wound(b, 1e4, false, 0, 0, 0); assert.ok(g.hero().coins! - one >= 7); });
 test('the purse is kept, and a journey from before there were coins still opens', () => { const g = new Game('story'); g.purse = 70; const h = g.hero(); assert.equal(new Game('story', 'glasswater', h).purse, 70); delete h.coins; assert.equal(new Game('story', 'glasswater', h).purse, 0); });
