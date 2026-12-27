@@ -56,6 +56,7 @@ export const GLASSWATER: Realm = {
   id: 'glasswater', number: 2, name: 'Glasswater', place: 'A frozen sea under an aurora, ships caught in the ice',
   intro: ['Every island in the Stack traded with Glasswater. Forty ships a day, singing.', 'One night the sea stopped. Not a storm: the waves stood still, with the ships still on them, and nobody aboard finished their song.', "Mortar's page was written by a lamplighter. Someone here may remember who."],
   islands: ISLANDS, start: { x: 48.5, y: 12, z: 180.5, yaw: 0 }, bridges: [{ x: 48, z0: 151, z1: 141, y0: 12, y1: 12 }, { x: 48, z0: 95, z1: 87, y0: 12, y1: 15 }, { x: 48, z0: 55, z1: 46, y0: 15, y1: 15 }], pads: PADS, build,
+  forges: [{ x: 42.5, y: 12, z: 156.5 }, { x: 55.5, y: 12, z: 100.5 }, { x: 41.5, y: 15, z: 68.5 }],
   prisms: [{ x: 62.5, y: 27.9, z: 166.2 }, { x: 30.5, y: 28.9, z: 117.5 }, { x: 68.5, y: 29.9, z: 121.5 }, { x: 46.5, y: 28.9, z: 71.5 }, { x: 64.5, y: 15.9, z: 82.5 }],
   chests: [
     { id: 'lens', name: 'The keeper\'s chest', zone: 0, x: 60.5, y: 27, z: 168.5, prize: { heart: 20 } }, { id: 'hold', name: 'What the hold was hiding', zone: 1, x: 30.5, y: 12, z: 111.5, lock: 'ambush', prize: { mana: 20 } },

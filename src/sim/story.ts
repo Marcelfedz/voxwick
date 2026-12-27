@@ -11,8 +11,10 @@ export const newPast = (): Past => ({ zone: 0, prisms: [], chests: [], folk: [],
 /** A job being done now. */
 export interface Task { job: Job; spots: Spot[]; got: boolean[]; /** When it runs out; 0 without a limit. */ until: number; foe: number }
 /** What the G key would do here. */
-export interface Offer { t: 'beacon' | 'folk' | 'chest'; id: string; label: string; x: number; y: number; z: number }
+export interface Offer { t: 'beacon' | 'folk' | 'chest' | 'forge'; id: string; label: string; x: number; y: number; z: number }
 
+/** What the smith says the first time in each world. */
+const NELL = [['A light! Good. I am Nell. The Hush missed me, I was asleep inside a boiler.', 'I was an Engine. Bring me coins and I will make that Spark of yours hit like it means it.'], ['Followed the light. My tongs froze to my gloves, but the forge is hot. Come and warm your hands.'], ['A whole freighter to pick apart! Do not tell the captain. What are we making better today?']];
 const AIRY = (k: Kind) => k === 'seer' || k === 'chime';
 export class Story {
   realm: Realm; past: Past; zone = 0; lit = 0; charge = 0; lighting = false; clock = 0; band = 0; entered = -1; lines: { line: Line; until: number }[] = []; building: Spot[] = []; falls = 0; won = false; wonAt = 0; boss = 0; bossDone = false; seconds = 0;
@@ -64,9 +66,10 @@ export class Story {
     for (const f of r.folk) if (!this.woken.has(f.id) && far(f) < best) { best = far(f); at = { t: 'folk', id: f.id, label: 'wake them', x: f.x, y: f.y, z: f.z }; }
     for (const f of r.folk) if (this.woken.has(f.id) && f.job && !this.jobs.has(f.job) && !this.tasks.some((t) => t.job.id === f.job) && far(f) < best) { best = far(f); at = { t: 'folk', id: f.id, label: `help ${f.name}`, x: f.x, y: f.y, z: f.z }; }
     for (const c of r.chests) if (!this.chests.has(c.id) && this.ambush !== c.id && far(c) < Math.min(best, 2.4)) { best = far(c); at = { t: 'chest', id: c.id, label: c.lock === 'prisms' && this.prisms.size < r.prisms.length ? `needs ${r.prisms.length - this.prisms.size} more prisms` : 'open the chest', x: c.x, y: c.y, z: c.z }; }
+    for (const [i, q] of r.forges.entries()) { const d = far(q); if (i >= this.lit || d > 9) continue; if (!this.told.has('nell') && !this.lines.length && !g.foes.length) { this.told.add('nell'); this.speak('Nell', NELL[r.number - 1] ?? NELL[0]); } if (d < Math.min(best, 3.4) && !g.foes.some((f) => Math.hypot(f.x - p.x, f.z - p.z) < 14)) { best = d; at = { t: 'forge', id: `${i}`, label: 'use the forge', ...q }; } }
     if (at?.id !== this.near?.id || at?.t !== this.near?.t) this.hold = 0; this.near = at; if (this.zone === 0 && at?.t === 'folk') this.tell('folk');
     if (at && use && !at.label.startsWith('needs')) this.hold += dt / 0.6; else this.hold = Math.max(0, this.hold - dt * 3); if (!this.lighting) this.charge = at?.t === 'beacon' ? Math.min(1, this.hold) : 0;
-    if (at && this.hold >= 1) { this.hold = 0; if (at.t === 'beacon') { this.charge = 0; this.lighting = true; this.band = 0; this.clockAt = 0; g.say({ t: 'kindle' }); if (this.zone === 0) this.tell('lighting'); } if (at.t === 'folk') this.wake(g, r.folk.find((f) => f.id === at.id)!); if (at.t === 'chest') { const c = r.chests.find((q) => q.id === at.id)!; if (c.lock === 'ambush') { this.ambush = c.id; g.say({ t: 'ambush', name: c.name }); this.ring(g, c); } else this.open(g, c); } }
+    if (at && this.hold >= 1) { this.hold = 0; if (at.t === 'forge') g.say({ t: 'forge' }); if (at.t === 'beacon') { this.charge = 0; this.lighting = true; this.band = 0; this.clockAt = 0; g.say({ t: 'kindle' }); if (this.zone === 0) this.tell('lighting'); } if (at.t === 'folk') this.wake(g, r.folk.find((f) => f.id === at.id)!); if (at.t === 'chest') { const c = r.chests.find((q) => q.id === at.id)!; if (c.lock === 'ambush') { this.ambush = c.id; g.say({ t: 'ambush', name: c.name }); this.ring(g, c); } else this.open(g, c); } }
     if (this.ambush && this.tight && !g.foes.some((f) => f.name === 'ambush')) { const c = r.chests.find((q) => q.id === this.ambush)!; this.ambush = ''; this.tight = false; this.open(g, c); }
     for (const t of [...this.tasks]) this.work(g, t);
   }
