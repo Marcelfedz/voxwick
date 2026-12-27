@@ -1,4 +1,4 @@
-/** The Hush, built from grey boxes with one live colour. Joints are moved by hand here; there are no recorded animations. */
+/** The Hush, built from grey, rounded pieces with one live colour. Joints are moved by hand here; there are no recorded animations. */
 import * as THREE from 'three';
 import type { Foe, Kind } from '../sim/foe.ts';
 import { SORTS } from '../sim/foe.ts';
@@ -35,7 +35,7 @@ const RIGS: Record<Exclude<Kind, 'dummy'>, Rig> = {
 const cache = new Map<string, THREE.BufferGeometry>();
 export class Puppet {
   root = new THREE.Group(); mat: Skin = skin(); j: Record<string, THREE.Mesh> = {}; private warn = 0; private kick = 0; private at: Record<string, [number, number, number]> = {};
-  constructor(kind: Kind) { const rig = RIGS[kind === 'dummy' ? 'husk' : kind]; for (const [n, p] of Object.entries(rig)) { const k = kind + n; let g = cache.get(k); if (!g) { g = sculpt(p.boxes, kind === 'mortar' ? 0.22 : kind === 'brute' ? 0.12 : 0.08); cache.set(k, g); } const m = new THREE.Mesh(g, this.mat); m.castShadow = m.receiveShadow = true; m.position.set(...p.at); m.rotation.order = 'YXZ'; this.j[n] = m; this.at[n] = p.at; (p.of ? this.j[p.of] : this.root).add(m); } }
+  constructor(kind: Kind) { const rig = RIGS[kind === 'dummy' ? 'husk' : kind]; for (const [n, p] of Object.entries(rig)) { const k = kind + n; let g = cache.get(k); if (!g) { g = sculpt(p.boxes, kind === 'mortar' ? 0.24 : 0.36); cache.set(k, g); } const m = new THREE.Mesh(g, this.mat); m.castShadow = m.receiveShadow = true; m.position.set(...p.at); m.rotation.order = 'YXZ'; this.j[n] = m; this.at[n] = p.at; (p.of ? this.j[p.of] : this.root).add(m); } }
   kicked() { this.kick = 1; }
   pose(f: Foe, now: number, dt: number, px: number, py: number, pz: number) {
     const { root, j } = this, s = SORTS[f.kind], ease = (k: number) => 1 - (1 - k) ** 3; root.position.set(f.x, f.y, f.z); root.rotation.y = f.yaw; this.kick = Math.max(0, this.kick - dt * 6); const w = f.mood === 'warn' ? 1 - Math.max(0, f.left) / s.warn : 0; this.warn += (w - this.warn) * Math.min(1, dt * 16); const flick = 0.5 + 0.5 * Math.sin(now * 34);

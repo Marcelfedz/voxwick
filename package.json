@@ -1,7 +1,7 @@
 {
   "name": "voxwick",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A first-person shooter in a breakable block world: wands, blasters and beacons that bring the colour back",
   "type": "module",
   "scripts": {
@@ -16,7 +16,7 @@
     "node": ">=23.6"
   },
   "dependencies": {
-    "@fontsource/jersey-15": "^6.0.0",
+    "@fontsource/barlow-condensed": "^6.0.0",
     "three": "^0.185.1"
   },
   "devDependencies": {

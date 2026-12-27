@@ -33,7 +33,7 @@ if (args.cost) console.log(JSON.stringify(await page.evaluate(() => {
   const t = []; for (let k = 0; k < 9; k++) { const a = performance.now(); v.game().step({ mx: 0, mz: 0, yaw: 0, pitch: 0, swap: 0 }); t.push(performance.now() - a); } out.rules = +t.sort((a, b) => a - b)[4].toFixed(2); return { ...out, ...v.info() };
 }), null, 1));
 if (args.arms) {
-  await page.evaluate(() => { const v = window.__vox, g = v.game();  g.arms.owned = ['ember', 'pip', 'rattle', 'longlight']; v.place(48.5, 14, 142); v.colour(); g.spawn('dummy', 48.5, 14, 132); });
+  await page.evaluate(() => { const v = window.__vox, g = v.game(); g.hurt = () => {}; g.arms.owned = ['ember', 'pip', 'rattle', 'longlight']; v.place(48.5, 14, 142); v.colour(); g.spawn('dummy', 48.5, 14, 132); });
   await run(20); await shot('w_1ember'); await run(5, { fire: true }); await shot('w_1fire'); await run(20); await run(60, { alt: true }); await shot('w_1charge'); await run(6); await shot('w_1ball'); await run(12); await shot('w_1boom'); await run(60);
   for (const [n, name] of [[2, 'pip'], [3, 'rattle'], [4, 'long']]) { await run(1, { swap: n }); await run(40); await shot(`w_${n}${name}`); await run(2, { fire: true }); await shot(`w_${n}fire`); await run(40, { alt: true }); await shot(`w_${n}aim`); await run(20); await run(1, { reload: true }); await run(n === 2 ? 26 : 40); await shot(`w_${n}reload`); await run(110); }
   await run(1, { wall: true }); await run(6); await shot('w_5wall'); await page.evaluate(() => { window.__vox.game().nova = 999; }); await run(1, { nova: true }); await run(7); await shot('w_6nova');
