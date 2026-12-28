@@ -1,6 +1,6 @@
 /** World 1, Sunbreak: garden, market, foundry and the golem's court, each on its own floating island. North is -z. */
-import { BLOSSOM, CLOTH, CRYSTAL, DIRT, GRASS, LAMP, LAVA, LEAF, LOG, METAL, PANEL, PATH, PLANK, ROOF, RUST, SAND, STONE } from './blocks.ts';
-import { hash, house, inland, island, noise, path, shrine, tree } from './build.ts';
+import { CLOTH, CRYSTAL, DIRT, GRASS, LAMP, LAVA, LOG, METAL, PANEL, PATH, PLANK, ROOF, RUST, SAND, STONE } from './blocks.ts';
+import { hash, house, inland, island, noise, path, plant, shrine } from './build.ts';
 import { layPads, say, type Island, type Pad, type Realm } from './realm.ts';
 import { Voxels } from './voxels.ts';
 
@@ -21,7 +21,7 @@ function buildSunbreak() {
   for (let x = 28; x < 69; x++) for (let z = 150; z < 187; z++) if (inland(garden, x, z) > 0.12) { const side = Math.abs(x - 48), up = Math.floor(Math.max(0, side - 8) * 0.42 * noise(x / 6, z / 6, 11) * 1.6); for (let j = 0; j < Math.min(4, up); j++) v.set(x, 14 + j, z, j === Math.min(4, up) - 1 ? GRASS : DIRT); }
   path(v, 14, 48, 181, 48, 152, 1);
   v.box(44, 14, 182, 45, 20, 183, SAND); v.box(51, 14, 182, 52, 18, 183, SAND); v.box(44, 20, 182, 50, 20, 183, SAND); v.box(54, 14, 182, 55, 15, 183, SAND); v.set(46, 19, 182, LAMP);
-  for (const [x, z, t, l] of [[39, 176, 5, BLOSSOM], [58, 178, 6, BLOSSOM], [36, 165, 6, LEAF], [62, 167, 5, BLOSSOM], [57, 157, 4, LEAF], [38, 156, 5, BLOSSOM]]) tree(v, x, z, Math.max(14, v.floor(x, 30, z)), t, l);
+  for (const [x, z, t, l] of [[39, 176, 7, 'bell'], [58, 179, 8, 'clock'], [36, 165, 8, 'lotus'], [63, 167, 7, 'bell'], [57, 157, 6, 'lotus'], [38, 156, 7, 'clock'], [33, 171, 6, 'clock'], [60, 173, 5, 'lotus'], [43, 184, 5, 'lotus'], [64, 161, 6, 'clock']] as const) plant(v, l, x, z, Math.max(14, v.floor(x + 0.5, 30, z + 0.5)), t);
   v.box(43, 14, 170, 44, 14, 171, STONE); v.box(52, 14, 166, 54, 15, 166, SAND); v.box(41, 14, 163, 43, 15, 163, SAND); shrine(v, garden);
   // ---- the market: three streets, houses with open windows, stalls and a tower
   island(v, market, GRASS, DIRT);
@@ -30,7 +30,7 @@ function buildSunbreak() {
   for (const [x, z, c] of [[40, 116, CLOTH], [54, 116, ROOF], [40, 123, ROOF], [54, 123, CLOTH]]) { for (const [a, b] of [[0, 0], [3, 0], [0, 2], [3, 2]]) v.box(x + a, 14, z + b, x + a, 16, z + b, LOG); for (let a = -1; a <= 4; a++) for (let b = -1; b <= 3; b++) v.set(x + a, 17, z + b, (a & 1) ? c : SAND); v.box(x + 1, 14, z + 1, x + 2, 14, z + 1, PLANK); }
   v.box(46, 14, 118, 50, 14, 122, STONE); v.box(47, 14, 119, 49, 14, 121, CRYSTAL); v.box(48, 15, 120, 48, 17, 120, CRYSTAL); // the fountain
   for (const [x, z] of [[45, 134], [51, 134], [45, 111], [51, 111], [32, 122], [64, 122]]) { v.box(x, 14, z, x, 16, z, LOG); v.set(x, 17, z, LAMP); }
-  for (const [x, z, t, l] of [[74, 126, 6, BLOSSOM], [22, 124, 5, LEAF], [43, 138, 5, BLOSSOM], [70, 104, 5, LEAF], [27, 104, 6, BLOSSOM]]) tree(v, x, z, 14, t, l);
+  for (const [x, z, t, l] of [[75, 127, 8, 'bell'], [21, 125, 7, 'lotus'], [42, 138, 7, 'clock'], [71, 103, 7, 'lotus'], [27, 104, 8, 'bell'], [54, 138, 6, 'bell'], [78, 122, 6, 'clock'], [18, 117, 6, 'clock'], [76, 107, 6, 'bell']] as const) plant(v, l, x, z, 14, t);
   for (let x = 86; x <= 95; x++) for (let z = 113; z <= 123; z++) { const t = 1 - Math.hypot(x - 91, z - 118) / 4.6; if (t > 0) for (let d = 1; d <= 2 + t * 5; d++) v.set(x, 14 - d, z, d === 1 ? GRASS : STONE); }
   shrine(v, market);
   // ---- the foundry: metal floor, two rivers of lava, a walkway over everything

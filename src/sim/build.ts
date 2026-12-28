@@ -1,7 +1,7 @@
 /** Tools for building worlds: islands, trees, houses, paths. */
-import { AIR, CORE, CRYSTAL, GRASS, LAMP, LOG, PATH, PLANK, ROOF, SHRINE, STONE, TIMBER } from './blocks.ts';
+import { AIR, CORE, CRYSTAL, GRASS, LAMP, PATH, PLANK, ROOF, SHRINE, STEM, STONE, TIMBER } from './blocks.ts';
 import type { Island } from './realm.ts';
-import type { Voxels } from './voxels.ts';
+import type { Plant, Voxels } from './voxels.ts';
 export const hash = (x: number, z: number, s = 0) => { let h = Math.imul(x * 374761393 + z * 668265263 + s * 974711, 1274126177); h ^= h >>> 15; return ((h * 2246822519) >>> 0) / 4294967296; };
 /** Smooth noise, 0 to 1. */
 export function noise(x: number, z: number, s = 0) { const i = Math.floor(x), k = Math.floor(z), f = (t: number) => t * t * (3 - 2 * t), u = f(x - i), v = f(z - k), a = hash(i, k, s), b = hash(i + 1, k, s), c = hash(i, k + 1, s), d = hash(i + 1, k + 1, s); return (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v; }
@@ -16,13 +16,8 @@ export function island(v: Voxels, i: Island, top: number, under: number) {
     for (let d = 1; d <= deep; d++) v.set(x, i.y - d, z, d === 1 ? top : d < 3 ? under : d === 3 ? CORE : hash(x, z, d) > 0.985 ? CRYSTAL : STONE);
   }
 }
-export function tree(v: Voxels, x: number, z: number, y: number, tall: number, leaf: number) {
-  // the trunk leans one way half way up, then opens into boughs, each with its own cloud of leaves
-  const turn = hash(x, z, 1) * 6.28, lx = Math.round(Math.cos(turn)), lz = Math.round(Math.sin(turn)), bend = Math.max(2, tall >> 1); for (let j = 0; j < tall; j++) v.set(x + (j >= bend ? lx : 0), y + j, z + (j >= bend ? lz : 0), LOG);
-  const cx = x + lx, cz = z + lz, cloud = (px: number, py: number, pz: number, r: number) => { const n = Math.ceil(r); for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) for (let c = -n; c <= n; c++) if (Math.hypot(a, b * 1.25, c) <= r && !v.get(px + a, py + b, pz + c)) v.set(px + a, py + b, pz + c, leaf); };
-  for (let k = 0; k < 3; k++) { const a = turn + 0.6 + k * 2.09 + hash(x, z, k + 2) * 0.6, far = 2 + (k & 1), up = tall - 1 + (k === 1 ? 1 : 0); for (let q = 1; q <= far; q++) v.set(Math.round(cx + Math.cos(a) * q), y + up - far + q, Math.round(cz + Math.sin(a) * q), LOG); cloud(Math.round(cx + Math.cos(a) * far), y + up + 1, Math.round(cz + Math.sin(a) * far), 1.75 + hash(z, x, k) * 0.5); }
-  cloud(cx, y + tall + 1, cz, 2.3);
-}
+/** A plant with a stem one bumps into; the rest of it is only to look at. */
+export function plant(v: Voxels, kind: Plant['kind'], x: number, z: number, y: number, tall: number) { for (let j = 0; j < Math.min(3, tall - 1); j++) v.set(x, y + j, z, STEM); v.plants.push({ kind, x, y, z, tall, seed: hash(x, z, 77) }); }
 export function house(v: Voxels, x: number, z: number, y: number, w: number, d: number, h: number, wall: number, door: 'n' | 's' | 'e' | 'w') {
   const x1 = x + w - 1, z1 = z + d - 1, mx = (x + x1) >> 1, mz = (z + z1) >> 1;
   v.box(x, y, z, x1, y + h - 1, z1, wall); v.box(x + 1, y, z + 1, x1 - 1, y + h - 1, z1 - 1, AIR);

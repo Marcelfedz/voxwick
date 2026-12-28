@@ -8,6 +8,7 @@ A first-person shooter with magic. The Hush has taken the colour out of the worl
 - **A wand that learns**: fire, lightning, frost and thorns, each with a quick cast and a big one. And four guns, if you prefer.
 - **People to wake and jobs to do**: races over the roofs, lanterns to light, things to find, one very proud nib.
 - **Treasure** that changes a rule for good: glide, skate, get up once more.
+- **A skill map**: magic, guns or body, one point per level.
 - **A forge**: trade coins for marks that make each spell and gun stronger, and stranger.
 - **Everything breaks**, block by block.
 - **Survival**: hold the market as long as you can.
@@ -15,7 +16,7 @@ A first-person shooter with magic. The Hush has taken the colour out of the worl
 | | |
 |---|---|
 | ![The fleet of Glasswater](docs/glasswater.jpg) | ![The Tidewright](docs/tidewright.jpg) |
-| ![The hold of Rustroot](docs/rustroot.jpg) | ![The Gardener](docs/gardener.jpg) |
+| ![The canopy of Rustroot](docs/rustroot.jpg) | ![The Gardener](docs/gardener.jpg) |
 
 Runs in the browser with Three.js. Double-click `Play.cmd` on Windows, or `npm install && npm run dev`.
 

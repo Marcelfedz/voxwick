@@ -5,7 +5,7 @@
 import * as B from '../sim/blocks.ts';
 import { KINDS } from '../sim/blocks.ts';
 import { CHUNK, SX, SY, type Voxels } from '../sim/voxels.ts';
-import { BLADE, FACES, FERN, LEAVES, NEEDLES, PETAL } from './tiles.ts';
+import { BLADE, FACES, FERN } from './tiles.ts';
 // normal, then the four corners seen from outside, counter-clockwise from the bottom left
 const SIDES: [number[], number[][]][] = [
   [[1, 0, 0], [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]]], [[-1, 0, 0], [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]]],
@@ -17,7 +17,7 @@ const ALONG = SIDES.map(([, c]) => [[0, 1, 2].map((k) => c[1][k] - c[0][k]), [0,
 const SHADE = [0.36, 0.6, 0.82, 1];
 /** How much of a slope a kind makes of its steps, and how uneven its corners are. What is not here is built, and stays square. */
 const SOFT = new Float32Array(64), ROUGH = new Float32Array(64), LEVEL = new Float32Array(64).fill(1);
-for (const [k, s, r] of [[B.GRASS, 1, 0.24], [B.PATH, 1, 0.24], [B.DIRT, 1, 0.1], [B.STONE, 1, 0.2], [B.CORE, 1, 0.16], [B.LEAF, 1.15, 0.26], [B.BLOSSOM, 1.15, 0.26], [B.ROOF, 1, 0], [B.CLOTH, 0.9, 0], [B.LOG, 0.9, 0.05], [B.CRYSTAL, 1.2, 0.12], [B.SNOW, 1, 0.2], [B.GLACIER, 1.1, 0.16], [B.PINE, 1.1, 0.14], [B.BONE, 0.95, 0.03], [B.SAIL, 0.9, 0.05], [B.ICE, 0.6, 0], [B.MOSS, 1, 0.24], [B.ROOT, 1.05, 0.14], [B.FROND, 1.15, 0.28], [B.MUSH, 1.2, 0.04], [B.GIRDER, 0.95, 0]] as const) { SOFT[k] = s; ROUGH[k] = r; }
+for (const [k, s, r] of [[B.GRASS, 1, 0.24], [B.PATH, 1, 0.24], [B.DIRT, 1, 0.1], [B.STONE, 1, 0.2], [B.CORE, 1, 0.16], [B.ROOF, 1, 0], [B.CLOTH, 0.9, 0], [B.LOG, 0.9, 0.05], [B.CRYSTAL, 1.2, 0.12], [B.SNOW, 1, 0.2], [B.GLACIER, 1.1, 0.16], [B.BONE, 0.95, 0.03], [B.SAIL, 0.9, 0.05], [B.ICE, 0.6, 0], [B.MOSS, 1, 0.24], [B.ROOT, 1.05, 0.14], [B.MUSH, 1.2, 0.04], [B.GIRDER, 0.95, 0]] as const) { SOFT[k] = s; ROUGH[k] = r; }
 LEVEL[B.GRASS] = LEVEL[B.PATH] = LEVEL[B.SNOW] = LEVEL[B.MOSS] = 0.25;
 /** `level` keeps the ups and downs small where people walk. */
 export const soften = (kind: number, soft: number, rough: number, level = 1) => { SOFT[kind] = soft; ROUGH[kind] = rough; LEVEL[kind] = level; };
@@ -35,25 +35,20 @@ class Pen {
     for (let i = 0; i < 3; i++) { this.nor.push(n[0] * 127, n[1] * 127, n[2] * 127); this.uv.push(tone, i === 2 ? 0.98 : 0.02); this.info.push(picture, light * (i === 2 ? 1 : 0.62), glow, i === 2 ? 1 : 0); this.rim.push(0, 0, 0, 0); } this.idx.push(b, b + 1, b + 2, b, b + 2, b + 1);
   }
 }
-/** Leaves and thin trunks do not fill their block, so the block next to them is drawn as if they were not there. */
-const LEAFY: Record<number, number> = { [B.LEAF]: PETAL, [B.BLOSSOM]: PETAL + 1, [B.PINE]: NEEDLES, [B.FROND]: LEAVES }, THIN = new Uint8Array(64); for (const k of [B.LOG, ...Object.keys(LEAFY).map(Number)]) THIN[k] = 1;
+/** Posts and stems do not fill their block, so the block next to them is drawn as if they were not there. */
+const THIN = new Uint8Array(64); THIN[B.LOG] = THIN[B.STEM] = THIN[B.GIRDER] = THIN[B.LAMP] = 1;
 /** A ball of twenty faces, each cut in four. */
 const BALL = (() => { const t = (1 + Math.sqrt(5)) / 2, p = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map((q) => q.map((c) => c / Math.hypot(1, t))), mid = new Map<string, number>(), half = (a: number, b: number) => { const k = a < b ? `${a},${b}` : `${b},${a}`; let i = mid.get(k); if (i === undefined) { const m = p[a].map((c, n) => c + p[b][n]), l = Math.hypot(...m); i = p.push(m.map((c) => c / l)) - 1; mid.set(k, i); } return i; }, f: number[][] = [];
   for (const [a, b, c] of [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]]) { const x = half(a, b), y = half(b, c), z = half(c, a); f.push([a, x, z], [b, y, x], [c, z, y], [x, y, z]); } return { p, f }; })();
-/** A round tuft of leaves. What faces the inside of the crown is left out. */
-function tuft(v: Voxels, x: number, y: number, z: number, kind: number, out: Pen, green: Pen) {
-  const leaf = (a: number, b: number, c: number) => LEAFY[v.get(a, b, c)] !== undefined, open = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].filter(([a, b, c]) => !leaf(x + a, y + b, z + c)); if (!open.length) return; const near = 6 - open.length; if ((x + y + z) & 1 && near > 1) return;
-  let gx = 0, gy = 0, gz = 0, deep = 0; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (let c = -2; c <= 2; c++) if (leaf(x + a, y + b, z + c)) { gx -= a; gy -= b; gz -= c; if (b > 0) deep++; } const l = Math.hypot(gx, gy, gz) || 1; gx /= l; gy /= l; gz /= l;
-  const pine = kind === B.PINE, r = (near < 2 ? 0.75 : pine ? 1.0 : 1.18) + rnd(x, y, z, 21) * 0.28, cx = x + 0.5 + (rnd(x, y, z, 22) - 0.5) * 0.5, cy = y + 0.5 + (rnd(x, y, z, 23) - 0.5) * 0.4, cz = z + 0.5 + (rnd(x, y, z, 24) - 0.5) * 0.5, shade = Math.max(0.34, 1 - deep * 0.014), at = new Map<number, number>(), layer = FACES[kind][0];
-  const put = (i: number) => { let n = at.get(i); if (n !== undefined) return n; const [a, b, c] = BALL.p[i], w = r * (0.92 + rnd(x * 5 + i, y, z, 25) * 0.16), px = cx + a * w, py = cy + b * w * (pine ? 0.7 : 0.88), pz = cz + c * w; let nx = a + gx * 0.9, ny = b + gy * 0.9, nz = c + gz * 0.9; const q = Math.hypot(nx, ny, nz) || 1; nx /= q; ny /= q; nz /= q; n = out.pos.length / 3; out.pos.push(px, py, pz); out.nor.push(nx * 127, ny * 127, nz * 127); out.uv.push(px + pz * 0.7, py * 1.2 + pz * 0.3); out.info.push(layer, shade * (0.72 + (b + 1) * 0.14), 0, 0); out.rim.push(0, 0, 0, 0); at.set(i, n); return n; };
-  BALL.f.forEach(([a, b, c], i) => { const mx = (BALL.p[a][0] + BALL.p[b][0] + BALL.p[c][0]) / 3, my = (BALL.p[a][1] + BALL.p[b][1] + BALL.p[c][1]) / 3, mz = (BALL.p[a][2] + BALL.p[b][2] + BALL.p[c][2]) / 3; if (mx * gx + my * gy + mz * gz < -0.45 && near > 2) return; out.idx.push(put(a), put(b), put(c));
-    // small leaves lie on it like scales and break the outline
-    if (i % 3 || mx * gx + my * gy + mz * gz < -0.1) return; const s = rnd(x * 3 + i, y, z, 26), t = s * 6.28, n = [mx * 0.5 + Math.cos(t) * 0.6, my * 0.5 + (pine ? -0.35 : 0.1), mz * 0.5 + Math.sin(t) * 0.6]; green.blade(cx + mx * r * 1.0, cy + my * r * 0.86, cz + mz * r * 1.0, -Math.sin(t), Math.cos(t), pine ? 0.42 : 0.34, 0, pine ? 0.05 : 0.1, LEAFY[kind], Math.min(1, shade * (0.85 + my * 0.2)), 0, s * 0.98 + 0.01, n); });
+/** A lamp: a round light between two rings. */
+function globe(x: number, y: number, z: number, out: Pen) {
+  const ball = (r: number, sy: number, cy: number, layer: number, glow: number, u: number) => { const b = out.pos.length / 3; for (const [p, q, s] of BALL.p) { out.pos.push(x + 0.5 + p * r, y + cy + q * r * sy, z + 0.5 + s * r); out.nor.push(p * 127, q * 127, s * 127); out.uv.push(u + p * 0.2, 0.5 + q * 0.2); out.info.push(layer, 1, glow, 0); out.rim.push(0, 0, 0, 0); } for (const [p, q, s] of BALL.f) out.idx.push(b + p, b + q, b + s); };
+  ball(0.44, 0.95, 0.52, FACES[B.LAMP][0], 1, 0.5); ball(0.36, 0.3, 0.08, FACES[B.TIMBER][0], 0, 0.5); ball(0.3, 0.3, 0.95, FACES[B.TIMBER][0], 0, 0.5);
 }
 /** A trunk, a bough or a post: round pieces that join the middle of one block to the next, wider where they meet the ground. */
-function bough(v: Voxels, x: number, y: number, z: number, out: Pen) {
-  const log = (a: number, b: number, c: number) => v.get(a, b, c) === B.LOG, thick = (a: number, b: number, c: number) => { let n = 0; while (n < 7 && log(a, b - n - 1, c)) n++; const side = !n && [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]].some(([i, k]) => log(a + i, b - 1, c + k)); return side ? 0.2 : 0.34 - n * 0.016; };
-  const mid = (a: number, b: number, c: number) => [a + 0.5 + (rnd(a, b, c, 31) - 0.5) * 0.16, b + 0.5, c + 0.5 + (rnd(a, b, c, 32) - 0.5) * 0.16], p = mid(x, y, z), r = thick(x, y, z), layer = FACES[B.LOG][1];
+function bough(v: Voxels, x: number, y: number, z: number, out: Pen, kind = B.LOG) {
+  const log = (a: number, b: number, c: number) => v.get(a, b, c) === kind, thick = (a: number, b: number, c: number) => { if (kind === B.GIRDER) return 0.44; let n = 0; while (n < 7 && log(a, b - n - 1, c)) n++; const side = !n && [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]].some(([i, k]) => log(a + i, b - 1, c + k)); return side ? 0.2 : 0.34 - n * 0.016; };
+  const mid = (a: number, b: number, c: number) => [a + 0.5 + (rnd(a, b, c, 31) - 0.5) * 0.16, b + 0.5, c + 0.5 + (rnd(a, b, c, 32) - 0.5) * 0.16], p = mid(x, y, z), r = thick(x, y, z), layer = FACES[kind][1];
   const tube = (a: number[], ra: number, b: number[], rb: number, flare = false) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1, u = d.map((q) => q / l), s = Math.abs(u[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], e = [u[1] * s[2] - u[2] * s[1], u[2] * s[0] - u[0] * s[2], u[0] * s[1] - u[1] * s[0]], el = Math.hypot(...e), /** Upright pieces share level rings, so one ends exactly where the next begins. */ up = Math.abs(u[1]) > 0.5, f = up ? [0, 0, -Math.sign(u[1])] : e.map((q) => q / el), g = up ? [-1, 0, 0] : [u[1] * f[2] - u[2] * f[1], u[2] * f[0] - u[0] * f[2], u[0] * f[1] - u[1] * f[0]], base = out.pos.length / 3;
     for (let i = 0; i <= 9; i++) { const t = i / 9 * Math.PI * 2, c = Math.cos(t), n = Math.sin(t); for (const [o, w, end] of [[a, ra, 0], [b, rb * (flare ? 1 + 0.4 * Math.max(0, Math.sin(t * 3 + x)) : 1), 1]] as const) { const q = f.map((k, j) => k * c + g[j] * n); out.pos.push(o[0] + q[0] * w, o[1] + q[1] * w, o[2] + q[2] * w); out.nor.push(q[0] * 127, q[1] * 127, q[2] * 127); out.uv.push(i / 9 * 2, end * l + y); out.info.push(layer, flare && end ? 0.6 : 0.92, 0, 0); out.rim.push(0, 0, 0, 0); } } for (let i = 0; i < 9; i++) { const k = base + i * 2; out.idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } };
   for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) if ((b > 0 || (b === 0 && (a > 0 || (a === 0 && c > 0)))) && log(x + a, y + b, z + c)) { const flat = Math.abs(a) + Math.abs(b) + Math.abs(c); if (flat > 1 && ((a && log(x + a, y, z)) || (b && log(x, y + b, z)) || (c && log(x, y, z + c)))) continue; tube(p, r, mid(x + a, y + b, z + c), thick(x + a, y + b, z + c)); }
@@ -74,7 +69,7 @@ export function mesh(v: Voxels, chunk: number): { solid: Shape; plants: Shape } 
     const l = soft ? Math.hypot(gx, gy, gz) : 0; corner[o + 3] = l ? -gx / l : 0; corner[o + 4] = l ? -gy / l : 0; corner[o + 5] = l ? -gz / l : 0; return o;
   };
   for (let z = z0; z < z0 + CHUNK; z++) for (let x = x0; x < x0 + CHUNK; x++) for (let y = 0; y < SY; y++) {
-    const kind = v.get(x, y, z); if (!kind) continue; if (kind === B.LOG) { bough(v, x, y, z, out); continue; } if (THIN[kind]) { tuft(v, x, y, z, kind, out, green); continue; } const glow = KINDS[kind].glow ?? 0, soft = SOFT[kind] > 0;
+    const kind = v.get(x, y, z); if (!kind) continue; if (kind === B.LOG) { bough(v, x, y, z, out); continue; } if (kind === B.GIRDER) { bough(v, x, y, z, out, kind); continue; } if (kind === B.LAMP) { globe(x, y, z, out); continue; } if (THIN[kind]) continue; /* `flora.ts` draws the stems */ const glow = KINDS[kind].glow ?? 0, soft = SOFT[kind] > 0;
     for (let f = 0; f < 6; f++) {
       const [n, corners] = SIDES[f], a = x + n[0], b = y + n[1], c = z + n[2]; if (full(a, b, c)) continue;
       const base = out.pos.length / 3, dark: number[] = [], s = f < 2 ? [1, 2] : f < 4 ? [0, 2] : [0, 1], [right, up] = ALONG[f];

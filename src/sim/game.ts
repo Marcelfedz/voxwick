@@ -1,6 +1,6 @@
 /** The whole game without pictures. One call to `step` is a sixtieth of a second; what happened comes out in `events`. */
 import { CHARGE, GUNS, MANA, newArms, ORDER, spread, type Hand } from './arms.ts';
-import { AIR, BLOSSOM, FROND, ICE, KINDS, LEAF, SPARK } from './blocks.ts';
+import { AIR, ICE, KINDS, SPARK, STEM } from './blocks.ts';
 import { COST, STRONGER, TOOLS, TOP, type Tool } from './forge.ts';
 import { makeFoe, SONG, SORTS, strike, think, type Foe, type Kind } from './foe.ts';
 import { Nav } from './nav.ts';
@@ -184,7 +184,7 @@ export class Game {
       if (foe) this.wound(foe, dmg, head, b.x, b.y, b.z); if (me) this.hurt(b.dmg, b.x - b.vx, b.z - b.vz); if (b.spell) this.magicAt(b, foe); if (foe && b.burn) foe.burn = b.burn;
       if (b.splash) this.boom(b.x - dx * 0.1, b.y - dy * 0.1, b.z - dz * 0.1, b.mine ? b.dmg * 0.6 : b.dmg * 0.7, b.splash, b.breaks, b.colour, b.mine, foe ?? undefined, me);
       else this.say({ t: 'spark', x: b.x, y: b.y, z: b.z, colour: b.colour, kind: wall && !foe && !me ? wall.kind : 0 });
-      if (wall && b.look === 'ember' && b.spell === 'ember' && (wall.kind === LEAF || wall.kind === BLOSSOM || wall.kind === FROND)) this.crack(this.voxels.blast(b.x + dx * 0.3, b.y + dy * 0.3, b.z + dz * 0.3, 1.1), b.x, b.y, b.z);
+      if (wall && b.look === 'ember' && b.spell === 'ember' && wall.kind === STEM) this.crack(this.voxels.blast(b.x + dx * 0.3, b.y + dy * 0.3, b.z + dz * 0.3, 1.1), b.x, b.y, b.z);
     }
     this.bolts = this.bolts.filter((b) => b.life > 0);
   }

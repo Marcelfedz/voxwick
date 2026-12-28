@@ -6,7 +6,10 @@ export interface Body { x: number; y: number; z: number; vx: number; vy: number;
 export interface Hit { d: number; x: number; y: number; z: number; nx: number; ny: number; nz: number; kind: number }
 export interface Broken { x: number; y: number; z: number; kind: number }
 
+/** A plant bigger than a block. It stands while the block at its foot does. */
+export interface Plant { kind: 'bell' | 'clock' | 'lotus' | 'reed' | 'frost' | 'palm' | 'coil'; x: number; y: number; z: number; /** Metres tall, or long in the case of a palm's leaves. */ tall: number; seed: number }
 export class Voxels {
+  plants: Plant[] = [];
   data = new Uint8Array(SX * SY * SZ);
   /** Chunks whose picture is out of date. */
   dirty = new Set<number>();

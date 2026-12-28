@@ -1,7 +1,7 @@
 {
   "name": "voxwick",
   "private": true,
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "A first-person shooter with magic: three worlds to wake, a wand that learns, people to help and guardians to free",
   "type": "module",
   "scripts": {
