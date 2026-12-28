@@ -2,6 +2,13 @@
 
 Versions are X.Y.Z: X breaks saves or changes the game, Y adds a feature, Z fixes one.
 
+## 0.10.0
+
+No more trees.
+
+- Every world grows its own plants: bellflowers, seed clocks and lotuses as tall as a house in Sunbreak; reeds of light and splinters of ice in Glasswater; palms and rolled-up ferns in Rustroot. Break the stem and the whole plant comes down.
+- Round lamps, and round ribs for the crashed ship.
+
 ## 0.9.0
 
 Getting better, made simple.

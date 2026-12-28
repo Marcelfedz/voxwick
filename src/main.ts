@@ -5,6 +5,7 @@ import './style.css';
 import { Sound } from './audio.ts';
 import { loadCast } from './render/cast.ts';
 import { Foes } from './render/foes.ts';
+import { Flora } from './render/flora.ts';
 import { Fx } from './render/fx.ts';
 import { Props } from './render/props.ts';
 import { Hands } from './render/hands.ts';
@@ -24,7 +25,7 @@ import { Hud } from './ui.ts';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!, renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
-let game = new Game('story'), FOV = settings.fov; const camera = new THREE.PerspectiveCamera(FOV, 1, 0.08, 700), world = new World(game.voxels), hands = new Hands(), fx = new Fx(game.voxels), foes = new Foes(), props = new Props(), sound = new Sound(), hud = new Hud(), picture = new Picture(renderer, world.scene, camera, hands.scene, hands.camera); world.scene.add(fx.group, foes.group, props.group); camera.rotation.order = 'YXZ';
+let game = new Game('story'), FOV = settings.fov; const camera = new THREE.PerspectiveCamera(FOV, 1, 0.08, 700), world = new World(game.voxels), hands = new Hands(), fx = new Fx(game.voxels), flora = new Flora(), foes = new Foes(), props = new Props(), sound = new Sound(), hud = new Hud(), picture = new Picture(renderer, world.scene, camera, hands.scene, hands.camera); flora.use(game.voxels); world.scene.add(flora.group, fx.group, foes.group, props.group); camera.rotation.order = 'YXZ';
 const size = () => { camera.aspect = hands.camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); hands.camera.updateProjectionMatrix(); picture.size(); }; addEventListener('resize', size); size();
 
 // ---- keys and mouse; a press between two steps must not be lost
@@ -52,7 +53,7 @@ function ways() { menu.skills(game, 'resume'); hud.show(false); keys.clear(); if
 function save() { const s = game.story; if (!s || !real) return; journey.hero = game.hero(); journey.pasts[game.realm.id] = s.keep(); journey.at = s.won && game.realm.next && REALMS.some((r) => r.id === game.realm.next) ? game.realm.next : game.realm.id; keep(); }
 addEventListener('pointerdown', () => sound.wake(settings.volume)); document.addEventListener('visibilitychange', () => sound.quiet(document.hidden));
 /** Whether this game is a person's, to be saved, or only scenery. */ let real = false;
-function fresh(mode: 'story' | 'survival' = 'story', id = 'sunbreak', past?: Past) { const was = game.realm; game = new Game(mode, id, mode === 'story' ? journey.hero ?? undefined : undefined, past); bot = null; real = false; world.use(game.voxels); if (game.realm !== was) { world.dress(id); props.dress(game.realm); } world.refresh(999); fx.voxels = game.voxels; props.reset(); hud.says('', ''); keys.clear(); taps.clear(); }
+function fresh(mode: 'story' | 'survival' = 'story', id = 'sunbreak', past?: Past) { const was = game.realm; game = new Game(mode, id, mode === 'story' ? journey.hero ?? undefined : undefined, past); bot = null; real = false; world.use(game.voxels); flora.use(game.voxels); if (game.realm !== was) { world.dress(id); props.dress(game.realm); } world.refresh(999); fx.voxels = game.voxels; props.reset(); hud.says('', ''); keys.clear(); taps.clear(); }
 function start(mode: 'story' | 'survival' = 'story', id = 'sunbreak') {
   fresh(mode, id, journey.pasts[id]); menu.play(); hud.show(true); const r = game.realm; if (mode === 'story') { real = !manual; props.resume(game.story!.zone); hud.banner(`World ${r.number}: ${r.name}`, game.story!.zone ? 'The beacon kept your place' : 'Light the four beacons', 4); save(); } else { props.all(); hud.banner('Last light', 'Hold the market as long as you can', 3); } void lock();
 }
@@ -123,7 +124,7 @@ function draw(dt: number, dyaw = 0, dpitch = 0, paint = true) {
   if (off) { const t = time * 0.05 + 2.2, i = game.realm.islands[1]; camera.position.set(i.x + Math.sin(t) * 47, i.y + 19 + Math.sin(time * 0.11) * 4, i.z + 4 + Math.cos(t) * 40); camera.lookAt(i.x, i.y - 1, i.z - 2); }
   else { camera.position.set(p.x, p.y + p.eye - fallen * 1.1, p.z); camera.rotation.set(p.pitch + punch + Math.sin(time * 61) * s, p.yaw + Math.sin(time * 53) * s, tilt + fallen * 0.7 + Math.sin(time * 47) * s); }
   fov += ((off ? 55 : FOV / (1 + (gun.zoom - 1) * a.aim) + (p.dash > 0 ? 12 : p.slide ? 6 : 0)) - fov) * Math.min(1, dt * 16); if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); } camera.updateMatrixWorld(); hands.scene.visible = !off && !game.down;
-  props.update(game, camera, time, dt, off); world.update(camera, time, hue.sky.value); hands.update(dt, p, a, time, dyaw, dpitch); foes.update(game.foes, game.quakes, game.time, dt, p); foes.sweep(game.sweeps, game.time); for (const f of game.foes) if (f.under && f.kind === 'digger' && Math.random() < dt * 30) fx.bit({ x: f.x + (Math.random() - 0.5) * 0.8, y: f.y + 0.1, z: f.z + (Math.random() - 0.5) * 0.8, vy: 2 + Math.random() * 2, size: 0.16 + Math.random() * 0.14, life: 0.5, from: new THREE.Color(0x8a6a4a), to: new THREE.Color(0x5a4030), fall: 9 }); fx.update(dt, game.bolts, game.time, camera.position); if (!off) hud.update(game, camera, dt); if (paint && !manual) sound.play(game, off ? 0.7 : props.colourAt(p.x, p.z), dt, off); if (paint) picture.draw();
+  props.update(game, camera, time, dt, off); world.update(camera, time, hue.sky.value); hands.update(dt, p, a, time, dyaw, dpitch); foes.update(game.foes, game.quakes, game.time, dt, p); foes.sweep(game.sweeps, game.time); for (const f of game.foes) if (f.under && f.kind === 'digger' && Math.random() < dt * 30) fx.bit({ x: f.x + (Math.random() - 0.5) * 0.8, y: f.y + 0.1, z: f.z + (Math.random() - 0.5) * 0.8, vy: 2 + Math.random() * 2, size: 0.16 + Math.random() * 0.14, life: 0.5, from: new THREE.Color(0x8a6a4a), to: new THREE.Color(0x5a4030), fall: 9 }); for (const q of flora.fallen()) for (let k = 0; k < 4; k++) fx.burst(q.x + 0.5, q.y + 0.5 + q.tall * k / 4, q.z + 0.5, [0x6fcf7a, 0xffb3d1, 0xfff3b0, 0x7ff4ff], 16, 1.4); fx.update(dt, game.bolts, game.time, camera.position); if (!off) hud.update(game, camera, dt); if (paint && !manual) sound.play(game, off ? 0.7 : props.colourAt(p.x, p.z), dt, off); if (paint) picture.draw();
 }
 function watch() {
   if (menu.screen !== 'play') return;

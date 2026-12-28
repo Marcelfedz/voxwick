@@ -1,6 +1,6 @@
 /** World 2, Glasswater: a landing with a lighthouse, a fleet caught in the ice, the bones of a whale and the frozen eye of the sea. North is -z. */
-import { AIR, BONE, CLOTH, CRYSTAL, GLACIER, HULL, ICE, LAMP, LOG, PATH, PINE, PLANK, ROOF, SAIL, SAND, SNOW, STONE, TIMBER, WATER } from './blocks.ts';
-import { hash, house, inland, island, noise, path, shrine } from './build.ts';
+import { AIR, BONE, CLOTH, CRYSTAL, GLACIER, HULL, ICE, LAMP, LOG, PATH, PLANK, ROOF, SAIL, SAND, SNOW, STONE, TIMBER, WATER } from './blocks.ts';
+import { hash, house, inland, island, noise, path, plant, shrine } from './build.ts';
 import { layPads, say, type Island, type Pad, type Realm } from './realm.ts';
 import { Voxels } from './voxels.ts';
 
@@ -12,10 +12,6 @@ const PADS: Pad[] = [
   { x: 41, z: 128, y: 12, vx: -4.5, vy: 19, vz: 0 }, { x: 56, z: 114, y: 12, vx: 5, vy: 19, vz: 2 }, { x: 36, z: 77, y: 15, vx: 0, vy: 23, vz: -3.4 }, { x: 57, z: 77, y: 15, vx: 0, vy: 23, vz: -3.4 }, { x: 57, z: 173, y: 12, vx: 3, vy: 19.5, vz: -1 },
   { x: 30, z: 123, y: 17, vx: 0, vy: 22.8, vz: -2.6 }, { x: 68, z: 127, y: 17, vx: 0, vy: 23.8, vz: -2.6 },
 ];
-function pine(v: Voxels, x: number, z: number, y: number, tall: number) {
-  for (let j = 0; j < 3; j++) v.set(x, y + j, z, LOG);
-  for (let j = 2; j < tall; j++) { const r = (tall - j) / tall * 3.1 * (j % 3 === 2 ? 1 : 0.72); for (let a = -3; a <= 3; a++) for (let c = -3; c <= 3; c++) if (Math.hypot(a, c) <= r + 0.2 && !v.get(x + a, y + j, z + c)) v.set(x + a, y + j, z + c, j % 3 === 0 && Math.hypot(a, c) > r - 1 ? SNOW : PINE); } v.set(x, y + tall, z, SNOW);
-}
 /** A ship along z, bow to the north, with a hold one can enter and a gangway up to the deck. */
 function ship(v: Voxels, cx: number, cz: number, y: number, long: number, half: number, deck: number, side: 1 | -1, mast: number) {
   const z0 = cz - (long >> 1), z1 = z0 + long, wide = (z: number) => { const t = (z - z0) / long; return half * Math.min(1, Math.sqrt(Math.min(1, t * 2.6 + 0.05)) * (t > 0.85 ? 0.9 : 1)); };
@@ -30,7 +26,7 @@ function build() {
   // ---- the landing: drifts, pines and a lighthouse with its steps outside
   for (let x = 27; x < 70; x++) for (let z = 150; z < 187; z++) if (inland(landing, x, z) > 0.1) { const side = Math.abs(x - 48), up = Math.min(3, Math.floor(Math.max(0, side - 9) * 0.5 * noise(x / 5, z / 5, 21) * 1.5)); for (let j = 0; j < up; j++) v.set(x, 12 + j, z, SNOW); }
   path(v, 12, 48, 182, 48, 150, 1); for (let z = 150; z < 184; z++) for (let x = 46; x <= 50; x++) if (v.get(x, 11, z) === SNOW && hash(x, z, 31) > 0.35 + Math.abs(x - 48) * 0.2) v.set(x, 11, z, PATH);
-  for (const [x, z, t] of [[38, 178, 9], [34, 170, 8], [60, 180, 8], [37, 158, 9], [59, 157, 7], [42, 183, 6]]) pine(v, x, z, Math.max(12, v.floor(x + 0.5, 30, z + 0.5)), t);
+  for (const [x, z, t, l] of [[38, 178, 7, 'reed'], [33, 170, 5, 'frost'], [59, 178, 6, 'reed'], [37, 158, 5, 'frost'], [59, 157, 6, 'reed'], [42, 184, 4, 'frost'], [31, 163, 7, 'reed'], [65, 158, 4, 'frost']] as const) plant(v, l, x, z, Math.max(12, v.floor(x + 0.5, 30, z + 0.5)), t);
   const lx = 62, lz = 168; for (let x = lx - 6; x <= lx + 6; x++) for (let z = lz - 6; z <= lz + 6; z++) { const r = Math.hypot(x - lx, z - lz); if (r < 5.6) { v.box(x, 12, z, x, 30, z, AIR); v.set(x, 11, z, STONE); v.set(x, 10, z, STONE); } if (r < 2.6) for (let j = 12; j < 26; j++) v.set(x, j, z, Math.floor((j - 12) / 3) % 2 ? ROOF : SAND); if (r < 3.6) v.set(x, 26, z, PLANK); }
   for (let s = 0; s < 14; s++) { const a = s * 0.47 + 0.6; for (const q of [3, 4]) for (const b of [0, 0.2]) { const x = Math.round(lx + Math.cos(a + b) * q), z = Math.round(lz + Math.sin(a + b) * q); v.set(x, 12 + s, z, PLANK); for (let j = 1; j < 4; j++) if (v.get(x, 12 + s + j, z) === PLANK) v.set(x, 12 + s + j, z, AIR); } } { const a = 13.6 * 0.47 + 0.6; v.set(Math.round(lx + Math.cos(a) * 3), 26, Math.round(lz + Math.sin(a) * 3), AIR); }
   for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) v.box(lx + a, 27, lz + b, lx + a, 29, lz + b, TIMBER); v.box(lx, 27, lz, lx, 28, lz, LAMP); for (let j = 0; j < 3; j++) v.box(lx - 2 + j, 30 + j, lz - 2 + j, lx + 2 - j, 30 + j, lz + 2 - j, ROOF);
@@ -41,12 +37,14 @@ function build() {
   v.box(24, 12, 104, 40, 24, 134, AIR); v.box(56, 12, 106, 78, 24, 137, AIR); ship(v, 30, 118, 12, 26, 4, 5, 1, 9); ship(v, 68, 122, 12, 23, 4, 5, -1, 10); v.box(33, 12, 95, 46, 20, 108, AIR); ship(v, 38, 102, 12, 12, 3, 3, 1, 6);
   for (const [x, z, h] of [[43, 122, 1], [44, 123, 2], [53, 126, 2], [54, 108, 1], [42, 112, 2], [58, 131, 1], [40, 134, 1]]) v.box(x, 12, z, x + 1, 11 + h, z + 1, PLANK); for (const [x, z] of [[45, 130], [51, 130], [45, 110], [51, 110]]) { v.box(x, 12, z, x, 14, z, LOG); v.set(x, 15, z, LAMP); }
   v.box(53, 12, 117, 53, 14, 117, LOG); v.box(57, 12, 117, 57, 14, 117, LOG); v.box(52, 15, 115, 58, 15, 119, SAIL); shrine(v, fleet);
+  for (const [x, z, t, l] of [[20, 124, 6, 'reed'], [44, 138, 5, 'frost'], [78, 112, 6, 'reed'], [60, 103, 5, 'frost'], [22, 108, 5, 'frost']] as const) plant(v, l, x, z, 12, t);
   // ---- the whale: a spine and ribs one walks under, a skull with a room in it, a pool that never froze
   for (let x = 20; x < 78; x++) for (let z = 54; z < 90; z++) { const t = inland(whale, x, z); if (t > 0.05 && t < 0.24 && Math.abs(x - 48) > 5) v.box(x, 15, z, x, 15 + Math.floor(noise(x / 3, z / 3, 51) * 3), z, GLACIER); }
   for (let x = 28; x <= 64; x++) { const y = 25 + Math.round(Math.sin((x - 28) / 36 * Math.PI) * 2); v.box(x, y, 70, x, y, 72, BONE); if (x % 5 === 4) for (let a = 0; a <= 26; a++) { const t = a / 26 * Math.PI, w = 9.5 - Math.abs(x - 46) * 0.12, z = 71 + Math.cos(t) * w, j = 14 + Math.sin(t) * (y - 14); v.set(x, Math.round(j), Math.round(z), BONE); v.set(x, Math.round(j) - 1, Math.round(z), BONE); } }
   v.box(20, 15, 64, 29, 21, 78, AIR); for (let x = 20; x <= 29; x++) for (let z = 65; z <= 77; z++) for (let j = 15; j < 22; j++) { const q = Math.hypot((x - 26) / 6.4, (z - 71) / 5.6, (j - 15) / 6.4); if (q < 1 && q > 0.74) v.set(x, j, z, BONE); } v.box(28, 15, 70, 33, 17, 72, AIR); for (const z of [67, 75]) v.box(24, 18, z - 1, 26, 19, z + 1, AIR); v.box(21, 14, 68, 28, 14, 74, STONE);
   for (let x = 58; x <= 70; x++) for (let z = 75; z <= 85; z++) { const r = Math.hypot((x - 64) / 5.4, (z - 80) / 4.4); if (r < 1 && v.get(x, 14, z)) { v.box(x, 15, z, x, 18, z, AIR); v.set(x, 14, z, r < 0.32 ? SNOW : WATER); v.set(x, 13, z, STONE); } }
   for (const [x, z] of [[40, 82], [56, 64], [36, 64]]) { v.box(x, 15, z, x + 1, 16, z + 1, CRYSTAL); v.set(x, 17, z, CRYSTAL); } shrine(v, whale);
+  for (const [x, z, t, l] of [[33, 84, 6, 'reed'], [71, 66, 5, 'frost'], [66, 62, 6, 'reed']] as const) plant(v, l, x, z, 15, t);
   // ---- the eye: a round lake of clear ice, with pillars to hide behind
   for (let x = 22; x < 75; x++) for (let z = 4; z < 48; z++) { const r = Math.hypot((x - 48) / 18.5, (z - 26) / 15.5); if (r < 1 && v.get(x, 14, z)) v.set(x, 14, z, r < 0.16 || (r > 0.52 && r < 0.6) ? GLACIER : ICE); else if (inland(eye, x, z) > 0.03 && Math.abs(x - 48) > 4 && r > 1.12 && Math.hypot(x - 48, z - 9) > 9) v.box(x, 15, z, x, 15 + Math.floor(noise(x / 2.5, z / 2.5, 61) * 4), z, GLACIER); }
   for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2 + 0.35, x = Math.round(48 + Math.sin(a) * 12.5), z = Math.round(26 + Math.cos(a) * 10.5), t = 3 + Math.floor(hash(x, z, 62) * 4); v.box(x, 15, z, x + 1, 14 + t, z + 1, GLACIER); v.set(x, 15 + t, z, GLACIER); }
@@ -87,7 +85,7 @@ export const GLASSWATER: Realm = {
     [{ after: 1, who: { skimmer: 2, corsair: 1 } }, { after: 10, who: { chime: 1, corsair: 3 } }, { after: 20, who: { skimmer: 2, rimewing: 2 } }, { after: 28, who: { drowned: 1, rimewing: 3 } }],
     [{ after: 1, who: { chime: 1, rimewing: 4 } }, { after: 10, who: { skimmer: 3 } }, { after: 19, who: { drowned: 1, chime: 1, corsair: 1 } }, { after: 29, who: { rimewing: 2, skimmer: 2 } }, { after: 36, who: { drowned: 1 } }], [],
   ],
-  lighting: [22, 36, 42, 6], reach: [33, 52, 40, 340], gifts: ['drum', null, null, null], boss: { kind: 'tidewright', name: 'The Tidewright', task: "Break the Hush behind the Tidewright's lamp", at: { x: 48.5, y: 15, z: 20.5 } }, spell: 'thorn', tough: 1.35, harsh: 1.25, low: 7, next: 'rustroot',
+  lighting: [22, 36, 42, 6], reach: [33, 52, 40, 340], gifts: ['drum', null, null, null], boss: { kind: 'tidewright', name: 'The Tidewright', task: "Break the Hush behind the Tidewright's lamp", at: { x: 48.5, y: 15, z: 20.5 } }, spell: 'thorn', tough: 1.35, harsh: 1.18, low: 7, next: 'rustroot',
   page: 'Day 40. The sea took a boat today. I asked it to hold its breath, and it did.',
   lines: {
     start: [say('g_start1', 'Brrr. I do not even have skin and I am cold.'), say('g_start2', 'The sea is not frozen, Wick. It is holding still. That is worse.')], shoot: [say('g_shoot', 'New ones! Skimmers. They run straight and they cannot stop. Be somewhere else.')], folk: [say('g_folk', 'Somebody fell asleep out here. Hold G. Quick, before I do too.')],
