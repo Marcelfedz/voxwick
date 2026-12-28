@@ -2,6 +2,10 @@
 
 Versions are X.Y.Z: X breaks saves or changes the game, Y adds a feature, Z fixes one.
 
+## 0.10.1
+
+- Fallen enemies free the graphics memory of their skeletons, so long sessions do not grow.
+
 ## 0.10.0
 
 No more trees.
