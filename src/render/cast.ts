@@ -91,5 +91,5 @@ export class Actor {
     const tin = f.kind === 'trooper'; to(j.lr, step * 0.9); to(j.ll, -step * 0.9); j.body.position.y = (tin ? 0.62 : 0.45) + Math.abs(Math.cos(t)) * 0.06 * go; this.in.rotation.z = tin ? 0 : step * 0.14; to(j.head, warn * -0.15, Math.sin(now * 1.3 + f.id) * 0.15, tin ? 0 : 0.1 * Math.sin(now * 2.1));
     if (tin) { const aim = warn || act ? 1 : 0; to(j.ar, aim ? -1.45 - this.kick * 0.2 : -0.75); to(j.al, aim ? -1.2 : step * 0.7); return; } const up = warn ? -2.7 : act ? -0.7 : -0.5; to(j.ar, up - step * 0.6, 0, warn ? -0.5 : -0.18); to(j.al, (f.kind === 'digger' ? up : -0.5) + step * 0.6, 0, warn ? 0.5 : 0.18); if (j.tnt) j.tnt.visible = !act && f.rest < 1.6;
   }
-  gone() { this.mixer?.stopAllAction(); for (const m of this.mats) m.dispose(); }
+  gone() { this.mixer?.stopAllAction(); this.in.traverse((o) => { if (o instanceof THREE.SkinnedMesh) o.skeleton.dispose(); }); for (const m of this.mats) m.dispose(); }
 }
