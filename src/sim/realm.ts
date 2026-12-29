@@ -20,7 +20,7 @@ export interface Job { id: string; name: string; zone: number; task: string; pri
 export interface Realm {
   id: string; number: number; name: string; place: string; intro: string[]; islands: Island[]; start: Spot & { yaw: number }; bridges: Bridge[]; pads: Pad[]; /** Where Nell sets up, one for each island but the last, once its beacon is lit. */ forges: Spot[]; prisms: Spot[]; chests: Chest[]; folk: Folk[]; jobs: Job[]; build: () => Voxels;
   /** Who lives here: one that shoots, one that bites, a heavy one and another. */ cast: [Kind, Kind, Kind, Kind]; /** Who waits on each island: kind, x, z. */ guards: [Kind, number, number][][]; /** Who comes while each beacon is being lit. */ bands: { after: number; who: Partial<Record<Kind, number>> }[][]; lighting: number[]; /** How far each beacon throws its colour. */ reach: number[];
-  gifts: (Hand | null)[]; boss: { kind: Kind; name: string; task: string; at: Spot }; /** What the last beacon teaches the wand. */ spell: Spell; lines: Record<string, Line[]>; page: string; /** How much harder than the first world. */ tough: number; harsh: number; /** Falling below this is a fall. */ low: number; next: string;
+  /** What each beacon teaches. */ gifts: (Hand | Exclude<Spell, 'ember'> | null)[]; boss: { kind: Kind; name: string; task: string; at: Spot }; /** What the last beacon teaches the wand. */ spell: Spell; lines: Record<string, Line[]>; page: string; /** How much harder than the first world. */ tough: number; harsh: number; /** Falling below this is a fall. */ low: number; next: string;
 }
 export const say = (id: string, text: string, who = 'Bit'): Line => ({ id, who, text });
 /** The blocks of a bridge in the order they appear. */

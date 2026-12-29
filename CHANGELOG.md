@@ -2,6 +2,10 @@
 
 Versions are X.Y.Z: X breaks saves or changes the game, Y adds a feature, Z fixes one.
 
+## 0.12.0
+
+- A fifth spell, Heft. The quick cast throws them in the air, where everything hurts a third more; the big one opens a well that pulls everyone in, swallows shots and drops the lot. Survival teaches it at wave 8, and the forge improves it like the others.
+
 ## 0.11.0
 
 The second half of a guardian.
