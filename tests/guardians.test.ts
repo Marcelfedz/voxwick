@@ -7,7 +7,7 @@ import { REALMS } from '../src/sim/realms.ts';
 const run = (g: Game, n: number, i: Partial<Input> = {}) => { for (let k = 0; k < n; k++) g.step({ ...idle(), ...i }); };
 /** Wick on the last island of a world, with the guardian about to come. */
 const meet = (id: string) => { const g = new Game('story', id), s = g.story!, i = g.realm.islands[3]; s.zone = 3; s.entered = 2; Object.assign(g.player, { x: i.x + 0.5, y: i.y, z: i.z + 13, hp: 1e6, max: 1e6 }); run(g, 2); return { g, s, f: g.foes.find((q) => q.id === s.boss)! }; };
-const NEW: Partial<Record<Kind, string>> = { mortar: 'roll', tidewright: 'wave', gardener: 'petals' };
+const NEW: Partial<Record<Kind, string>> = { mortar: 'roll', tidewright: 'wave', gardener: 'petals', conductor: 'clock' };
 for (const r of REALMS) {
   test(`${r.boss.name} arrives in a film: nothing hurts, nobody moves, and it ends by itself`, () => { const { g, f } = meet(r.id); assert.ok(f && g.film); const z = g.player.z; g.hurt(50, 0, 0); run(g, 60, { mz: 1 }); assert.equal(g.player.hp, 1e6); assert.ok(Math.abs(g.player.z - z) < 0.1); run(g, 260); assert.equal(g.film, null); assert.ok(Math.abs(f.y - r.islands[3].y) < 2.5, `${f.y}`); assert.equal(f.mood === 'rise', false); });
   test(`${r.boss.name}: a new key skips the film, one already held does not, and it is only seen once`, () => { const { g, s } = meet(r.id); run(g, 60, { fire: true }); assert.ok(g.film); run(g, 2); run(g, 1, { jump: true }); assert.equal(g.film, null); g.player.hp = 1; g.hurt(9, 0, 0); assert.ok(g.down); s.again(g); const i = r.islands[3]; Object.assign(g.player, { x: i.x + 0.5, y: i.y, z: i.z + 13 }); run(g, 2); assert.ok(s.boss && !g.film); });

@@ -14,5 +14,8 @@ export const RELICS: Relic[] = [
   { id: 'blackbox', name: 'Black box', about: 'The nova fills half as fast again', colour: 0xb673ff, take: (m) => { m.nova = 0.5; } },
   { id: 'crown', name: 'Thorn crown', about: 'Dashing through someone hurts them', colour: 0x37b596, take: (m) => { m.thorns = 45; } },
   { id: 'propeller', name: 'Spare propeller', about: 'One more jump in the air', colour: 0xc57a4e, take: (m) => { m.hop = 1; } },
+  { id: 'cat', name: 'Lucky cat', about: 'They drop half as many coins again', colour: 0xffd34d, take: (m) => { m.luck = 0.5; } },
+  { id: 'watch', name: 'Stopped watch', about: 'Your dash slows everyone nearby for a moment', colour: 0x8fd0ff, take: (m) => { m.stop = 1; } },
+  { id: 'ticket', name: 'Return ticket', about: 'Falling into the void costs you nothing', colour: 0xff6ad5, take: (m) => { m.ticket = 1; } },
 ];
 export const relic = (id: string) => RELICS.find((r) => r.id === id)!;

@@ -17,20 +17,21 @@ A world is one file with a `Realm` in it (`src/sim/realm.ts` says what that need
 | Changed | Run |
 |---|---|
 | Rules, enemies, map | `npm test`, then `node tools/runs.ts good 1 4 story glasswater`, `casual 1 6 story glasswater`, and the same with `survival` at the end |
-| Pictures | `node tools/play.mjs` with `--arms`, `--cast`, `--foes=mortar`, `--bosses=rustroot`, `--story=3`, `--side` (people, chests, jobs), `--spells`, `--skills`, `--forge`, `--survival` or `--at=x:y:z:yaw`; `--realm=id` picks the world; `sh tools/sheet.sh s_ 4 480` joins the stills |
+| Pictures | `node tools/play.mjs` with `--arms`, `--cast`, `--foes=mortar`, `--bosses=rustroot`, `--story=3`, `--side` (people, chests, jobs), `--spells`, `--skills`, `--forge`, `--trains`, `--survival` or `--at=x:y:z:yaw`; `--realm=id` picks the world; `sh tools/sheet.sh s_ 4 480` joins the stills |
 | Screens, keys | `node tools/play.mjs --screens` |
 | Sound | `node tools/play.mjs --sound` |
 | Speed | `node tools/play.mjs --cost`; on a busy machine compare two builds in the same minute with `tools/compare.mjs` |
 
 `sh tools/commit.sh "title" "body"` checks types and tests, looks for private data and commits.
 
-## Difficulty now (bots, 0.5.0)
+## Difficulty now (bots, 0.13.0; the good one still from 0.5.0 in worlds 1 to 3)
 
 | | Good | Casual |
 |---|---|---|
-| Sunbreak | 181 s, no falls | 260 s, 2.3 falls |
-| Glasswater | 228 s, 0.3 falls | 375 s, 2.5 falls |
-| Rustroot | 286 s, 1 fall | 380 s, 2.9 falls |
+| Sunbreak | 181 s, no falls | 247 s, 1.5 falls |
+| Glasswater | 228 s, 0.3 falls | 368 s, 3 falls |
+| Rustroot | 286 s, 1 fall | 297 s, 0.7 falls |
+| Neon Hollow | 233 s, no falls | 328 s, 1.5 falls |
 | Survival | wave 13 | wave 4 |
 
 ## Learnt the hard way
@@ -41,5 +42,6 @@ A world is one file with a `Realm` in it (`src/sim/realm.ts` says what that need
 - `Voxels.floor` answers -1 when asked from inside a tall column, not only over the void.
 - A ring that starts at a foe's feet used to miss whoever stood right there.
 - Anything a guardian grows must be counted after growing it, or it thinks it has none.
+- Numbers of foes start again in each game: whatever is kept by number must check the kind too.
 - `npx` can hang on this network: call `node node_modules/typescript/bin/tsc`.
 - Ctrl is not a game key: Ctrl+W closes the tab.

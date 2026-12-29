@@ -13,7 +13,7 @@ Light a beacon and the colour comes back in a wave. That is the whole job. There
 | 1. Sunbreak | Gardens, a market and a foundry on floating islands | **Mortar**, the golem that built the islands | Playable |
 | 2. Glasswater | A frozen sea under an aurora, ships caught in the ice | **The Tidewright**, a pilot who lost one boat | Playable |
 | 3. Rustroot | A jungle growing through a crashed star freighter | **The Gardener**, a houseplant that learned to fly the ship | Playable |
-| 4. Neon Hollow | A city hanging upside down from a cavern roof | The Conductor, who runs the trains at you | |
+| 4. Neon Hollow | A city hanging upside down from a cavern roof | **The Conductor**, a station master who missed one goodbye | Playable |
 | 5. The Long Library | Shelves the size of mountains; books that open into rooms | The Index, who knows your last run | |
 | 6. The Unmade | White, silent; blocks appear only where you shine | The First Wick | |
 
@@ -27,6 +27,8 @@ None of the guardians is a villain. Each one loved something, was afraid of losi
 | The Tidewright | "Day 40. The sea took a boat today. I asked it to hold its breath, and it did." | The Hush began as a favour. There is a lantern drawn in the corner |
 | The Gardener | "Day 112. The lantern asked me if it hurts them. I said no. It has stopped asking. I think I will leave it here, where it is warm." | The lantern is **Bit**, and Bit was hers |
 
+| The Conductor | "Day 203. I told him nobody is late if the clock stops. He thanked me. There is nobody left to ask me if it hurts." | She left Bit behind, and with it the only voice that could have stopped her |
+
 Bit knew something was wrong, asked once, and then stopped asking. From here on Bit does not stop. World 4 is about going on with someone who hid something from you; world 5 about reading the whole diary; world 6 is a fight against your own job, done wrong, with the only friend she had on your side.
 
-People in each world tell pieces of this that nobody has to hear: Wim about Mortar, Old Berit about the pilot, Wren about the lantern.
+People in each world tell pieces of this that nobody has to hear: Wim about Mortar, Old Berit about the pilot, Wren about the lantern, Odile about the four o'clock train, Vesna about the lamplighter without her lantern.
