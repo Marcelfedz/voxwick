@@ -6,7 +6,7 @@ export const TOP = 5, STRONGER = 0.15;
 /** Coins from mark 1 to 2, 2 to 3, and so on. */
 export const COST = [50, 100, 160, 250];
 export const TRAITS: Record<Tool, { three: string; five: string }> = {
-  ember: { three: 'The fire splashes much wider', five: 'Casts a second ember beside the first' }, volt: { three: 'Jumps to four more instead of two', five: 'The thunderhead strikes twice' }, rime: { three: 'Three hits freeze instead of four', five: 'Whoever falls frozen bursts and freezes the rest' }, thorn: { three: 'The garden is bigger and lasts longer', five: 'Casts two seeds' },
+  ember: { three: 'The fire splashes much wider', five: 'Casts a second ember beside the first' }, volt: { three: 'Jumps to four more instead of two', five: 'The thunderhead strikes twice' }, rime: { three: 'Three hits freeze instead of four', five: 'Whoever falls frozen bursts and freezes the rest' }, thorn: { three: 'The garden is bigger and lasts longer', five: 'Casts two seeds' }, heft: { three: 'The well reaches much further', five: 'Whoever stands beside is thrown too' },
   pip: { three: 'Eight more in the magazine', five: 'Keeps firing while you hold' }, rattle: { three: 'Shoots almost twice as straight', five: 'One bolt in six explodes' }, longlight: { three: 'Reloads in little more than half the time', five: 'A shot that finishes someone comes back' }, drum: { three: 'Twelve bolts instead of nine', five: 'Whatever it hits catches fire' },
 };
 export const TOOLS = Object.keys(TRAITS) as Tool[];
