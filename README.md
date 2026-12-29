@@ -4,9 +4,10 @@ A first-person shooter with magic. The Hush has taken the colour out of the worl
 
 ![The garden of Sunbreak](docs/title.jpg)
 
-- **Three worlds**, each with its own enemies, guardian, map and page of the diary.
-- **A wand that learns**: fire, lightning, frost and thorns, each with a quick cast and a big one. And four guns, if you prefer.
+- **Four worlds**, each with its own enemies, guardian, map and page of the diary.
+- **A wand that learns**: fire, lightning, frost, thorns and gravity, each with a quick cast and a big one. And four guns, if you prefer.
 - **People to wake and jobs to do**: races over the roofs, lanterns to light, things to find, one very proud nib.
+- **Guardians** that make an entrance, and change when they are half beaten.
 - **Treasure** that changes a rule for good: glide, skate, get up once more.
 - **A skill map**: magic, guns or body, one point per level.
 - **A forge**: trade coins for marks that make each spell and gun stronger, and stranger.
@@ -17,6 +18,7 @@ A first-person shooter with magic. The Hush has taken the colour out of the worl
 |---|---|
 | ![The fleet of Glasswater](docs/glasswater.jpg) | ![The Tidewright](docs/tidewright.jpg) |
 | ![The canopy of Rustroot](docs/rustroot.jpg) | ![The Gardener](docs/gardener.jpg) |
+| ![The night market of Neon Hollow](docs/neonhollow.jpg) | ![The Conductor](docs/conductor.jpg) |
 
 Runs in the browser with Three.js. Double-click `Play.cmd` on Windows, or `npm install && npm run dev`.
 

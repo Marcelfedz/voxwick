@@ -37,6 +37,7 @@ def prune(src, dst, clips=(), only=None):
 for n in ('Minion', 'Rogue', 'Warrior', 'Mage'): prune(f'kaykit/Skeleton_{n}.glb', f'skeleton_{n.lower()}.glb', CLIPS if n == 'Minion' else ())
 for n in ('Barbarian', 'Knight', 'Rogue', 'Mage'): prune(f'kaykit/{n}.glb', f'{n.lower()}.glb')
 prune('criaturas.glb', 'toys.glb', only=['so_brazo', 'so_cabeza', 'so_cuerpo', 'so_pierna', 'so_rifle', 'ga_ala', 'ga_cuerpo'])
-prune('mina.glb', 'mine.glb', only=['cg_cuerpo', 'cg_patas', 'cg_pinza', 'dn_cabeza', 'dn_tnt', 'mu_ala', 'mu_cuerpo', 'tp_brazo', 'tp_cabeza', 'tp_cuerpo', 'tp_pico', 'tp_pierna'])
+prune('mina.glb', 'mine.glb', only=['cg_cuerpo', 'cg_patas', 'cg_pinza', 'dn_cabeza', 'dn_tnt', 'ar_cabeza', 'ar_cuerpo_a', 'ar_pata', 'dr2_broca', 'dr2_cabeza', 'dr2_cuerpo', 'dr2_garra', 'dr2_hombro', 'dr2_pierna', 'mu_ala', 'mu_cuerpo', 'tp_brazo', 'tp_cabeza', 'tp_cuerpo', 'tp_pico', 'tp_pierna'])
+prune('mar.glb', 'sea.glb', only=['bz_arpon', 'bz_brazo', 'bz_cabeza', 'bz_cuerpo', 'bz_pierna', 'md_campana', 'md_hilos'])
 prune('noche.glb', 'night.glb', only=['sb_cabeza', 'sb_cola', 'sb_cuerpo', 'sb_mano', 'sb_pata'])
 prune('armas.glb', 'arms.glb', only=['hoja_esq', 'hacha_esq', 'baston', 'ballesta2', 'escudo'] if False else ['hoja_esq', 'hacha_esq', 'baston', 'ballesta2'])

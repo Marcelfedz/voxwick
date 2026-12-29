@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { noise } from '../sim/build.ts';
 import { CHUNK, SX, SZ, type Voxels } from '../sim/voxels.ts';
 import { mesh, type Shape } from './mesher.ts';
+import { TOWERS } from '../sim/neonhollow.ts';
 import { MOODS, type Mood } from './moods.ts';
 import { tileTexture } from './tiles.ts';
 export const SUN = new THREE.Vector3(-0.56, 0.62, 0.42).normalize();
@@ -55,6 +56,7 @@ void main(){ vec3 d = normalize(vDir); float y = d.y; vec3 c = mix(uA, uB, smoot
   dress(id: string) {
     const d = this.mood = MOODS[id] ?? MOODS.sunbreak, u = this.sky.material.uniforms; [u.uA, u.uB, u.uC, u.uD].forEach((q, i) => q.value.set(d.sky[i])); u.uGlare.value.set(d.sun).multiplyScalar(0.9); u.uAurora.value = d.aurora; u.uStars.value = d.stars; SUN.set(...d.at).normalize(); this.sun.color.set(d.sun); this.hemi.color.set(d.above); this.hemi.groundColor.set(d.below); this.warm.set(d.fog); this.fog.near = d.near; this.fog.far = d.far; this.shine.value.set(d.sky[2]).lerp(c3(0xffffff), 0.25); (this.clouds.material as THREE.MeshLambertMaterial).color.set(d.cloud);
     for (const q of [...this.far.children]) { this.far.remove(q); q.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } }); }
+    this.clouds.visible = !d.city; if (d.city) { this.city(); return; }
     // a planet with rings
     const giant = new THREE.Group(), ball = new THREE.SphereGeometry(9, 72, 48), col: number[] = [], at = ball.getAttribute('position'), tones = d.planet.map(c3), t = new THREE.Color(); for (let i = 0; i < at.count; i++) { const x = at.getX(i), y = at.getY(i), z = at.getZ(i), b = y * 0.62 + noise(x * 0.35 + 40, z * 0.35 + y * 0.5, 3) * 1.6 + 20, k = Math.floor(b), w = Math.min(1, (b - k) * 3); t.copy(tones[k % 3]).lerp(tones[(k + 1) % 3], w); col.push(t.r, t.g, t.b); } ball.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     const ring = new THREE.RingGeometry(11.6, 17, 128, 14).rotateX(-Math.PI / 2), rp = ring.getAttribute('position'), rc: number[] = []; for (let i = 0; i < rp.count; i++) { const r = Math.hypot(rp.getX(i), rp.getZ(i)); t.copy(tones[3]).lerp(tones[2], noise(r * 2.3, 1, 8)); rc.push(t.r, t.g, t.b); } ring.setAttribute('color', new THREE.Float32BufferAttribute(rc, 3)); const rm = this.distant(false); rm.side = THREE.DoubleSide; rm.transparent = true; rm.opacity = 0.82;
@@ -73,6 +75,20 @@ void main(){ vec2 p = vP.xz * 0.22; float a = sin(p.x + sin(p.y * 0.7 + uTime * 
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }` }); const q = new THREE.Mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), m); q.position.set(48, y, 90); this.far.add(q); }
+  }
+
+  /** Towers that hang all round, with their windows, up to a roof lost in the dark. */
+  private city() {
+    const list: number[][] = TOWERS.map(([x, z, w, e, low]) => [x + w / 2, z + e / 2, w, e, 47.5, 96, low]), rnd = (i: number, k: number) => noise(i * 7.13 + 3, k * 5.7, 77); for (let i = 0; i < 420; i++) { const a = i * 2.39996, r = 62 + Math.sqrt(i / 420) * 230, x = 48 + Math.cos(a) * r * 0.9, z = 92 + Math.sin(a) * r * 1.15; if (x > -14 && x < 110 && z > -14 && z < 206) continue; const w = 9 + rnd(i, 1) * 15; list.push([x, z, w, 9 + rnd(i, 2) * 15, 4 + rnd(i, 3) ** 2 * 74 - r * 0.02, 120, i]); }
+    const g = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), m = new THREE.ShaderMaterial({ fog: false, uniforms: { uTime: hue.time, uHue: hue.sky, uFog: { value: this.fog.color } }, vertexShader: 'varying vec3 vP, vN; varying float vId; void main(){ vec4 q = instanceMatrix * vec4(position, 1.0); vP = q.xyz; vN = normal; vId = fract(instanceMatrix[3].x * 0.137 + instanceMatrix[3].z * 0.071); gl_Position = projectionMatrix * viewMatrix * q; }', fragmentShader: `uniform float uTime, uHue; uniform vec3 uFog; varying vec3 vP, vN; varying float vId;
+float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + vId * 41.0) * 43758.5453); }
+void main(){ float d = length(vP - cameraPosition), side = abs(vN.x) > 0.5 ? vP.z : vP.x; vec3 c = mix(vec3(0.030, 0.028, 0.085), vec3(0.062, 0.050, 0.15), abs(vN.x)); vec2 u = vec2(side * 0.62, vP.y * 0.5), i = floor(u), f = fract(u); float on = h(i), win = step(0.22, f.x) * step(f.x, 0.78) * step(0.25, f.y) * step(f.y, 0.75); vec3 tone = on < 0.72 ? vec3(1.0, 0.62, 0.25) : on < 0.88 ? vec3(0.25, 0.75, 1.0) : vec3(1.0, 0.3, 0.7);
+ if (abs(vN.y) < 0.5) { c += tone * win * step(0.56 + 0.2 * smoothstep(60.0, 170.0, d), on) * mix(0.8, 0.22, smoothstep(35.0, 190.0, d)); float sign = step(0.86, vId) * step(abs(f.x - 0.5), 0.5) * step(mod(i.x, 5.0), 0.5) * step(0.12, f.y); c = mix(c, (vId > 0.93 ? vec3(1.0, 0.18, 0.6) : vec3(0.15, 0.9, 1.0)) * (1.1 + 0.3 * sin(uTime * 2.0 + vId * 90.0)), sign); } else c = (vId > 0.5 ? vec3(1.0, 0.22, 0.62) : vec3(0.2, 0.7, 1.0)) * 0.55;
+ c = mix(c, vec3(0.012, 0.010, 0.035), smoothstep(48.0, 88.0, vP.y)); c = mix(c, uFog * 0.75, smoothstep(50.0, 300.0, d) * (1.0 - smoothstep(30.0, 90.0, vP.y) * 0.75)); float l = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(vec3(0.5, 0.53, 0.62) * (l * 0.9 + 0.03), c, uHue); gl_FragColor = vec4(c, 1.0);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}` }), q = new THREE.InstancedMesh(g, m, list.length), o = new THREE.Matrix4(); list.forEach(([x, z, w, e, low, top], i) => { o.makeScale(w, top - low, e).setPosition(x, low, z); q.setMatrixAt(i, o); }); q.frustumCulled = false; this.far.add(q);
+    const roof = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x0a0818, fog: false })); roof.position.set(48, 95, 92); this.far.add(roof);
   }
 
   /** Rebuilds at most `most` chunks. */

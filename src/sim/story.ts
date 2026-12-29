@@ -16,11 +16,11 @@ export interface Task { job: Job; spots: Spot[]; got: boolean[]; /** When it run
 export interface Offer { t: 'beacon' | 'folk' | 'chest' | 'forge'; id: string; label: string; x: number; y: number; z: number }
 
 /** What the smith says the first time in each world. */
-const NELL = [['A light! Good. I am Nell. The Hush missed me, I was asleep inside a boiler.', 'I was an Engine. Bring me coins and I will make that Spark of yours hit like it means it.'], ['Followed the light. My tongs froze to my gloves, but the forge is hot. Come and warm your hands.'], ['A whole freighter to pick apart! Do not tell the captain. What are we making better today?']];
-const AIRY = (k: Kind) => k === 'seer' || k === 'chime' || k === 'rimewing';
+const NELL = [['A light! Good. I am Nell. The Hush missed me, I was asleep inside a boiler.', 'I was an Engine. Bring me coins and I will make that Spark of yours hit like it means it.'], ['Followed the light. My tongs froze to my gloves, but the forge is hot. Come and warm your hands.'], ['A whole freighter to pick apart! Do not tell the captain. What are we making better today?'], ['Hung upside down and still open for business. Hold on to your coins, they fall towards the ceiling. ...No? Good. What will it be?']];
+const AIRY = (k: Kind) => k === 'seer' || k === 'chime' || k === 'rimewing' || k === 'lull';
 export class Story {
   realm: Realm; past: Past; zone = 0; lit = 0; charge = 0; lighting = false; clock = 0; band = 0; entered = -1; lines: { line: Line; until: number }[] = []; building: Spot[] = []; falls = 0; won = false; wonAt = 0; boss = 0; bossDone = false; seconds = 0;
-  prisms: Set<number>; chests: Set<string>; woken: Set<string>; jobs: Set<string>; tasks: Task[] = []; near: Offer | null = null; hold = 0; ambush = ''; private told = new Set<string>(); private half = false; /** The guardian has already made its entrance. */ private met = false; private tight = false;
+  prisms: Set<number>; chests: Set<string>; woken: Set<string>; jobs: Set<string>; tasks: Task[] = []; near: Offer | null = null; hold = 0; ambush = ''; private told = new Set<string>(); private rail: number[] = []; private half = false; /** The guardian has already made its entrance. */ private met = false; private tight = false;
   clockAt = 0; /** How much of the guardian is left; a fall gives back only a little. */ left = 1; private gift = 0; spots: { prisms: Spot[]; chests: Chest[]; folk: Folk[] };
   constructor(r: Realm, past: Past = newPast()) { this.realm = r; this.past = past; this.prisms = new Set(past.prisms); this.chests = new Set(past.chests); this.woken = new Set(past.folk); this.jobs = new Set(past.jobs); this.spots = { prisms: r.prisms, chests: r.chests, folk: r.folk }; }
   /** What to keep. */
@@ -40,7 +40,7 @@ export class Story {
     if (this.lines.length) { const q = this.lines[0]; if (!q.until) { q.until = this.clock + 1.6 + q.line.text.length * 0.052; g.say({ t: 'line', line: q.line }); } else if (this.clock > q.until) { this.lines.shift(); if (!this.lines.length) g.say({ t: 'hush' }); } }
     if (this.building.length) for (let i = 0; i < 2 && this.building.length; i++) { const q = this.building.shift()!; if (this.plank(g, q) && i === 0) g.say({ t: 'plank', ...q }); }
     r.prisms.forEach((q, i) => { if (!this.prisms.has(i) && Math.hypot(p.x - q.x, p.y + 0.8 - q.y, p.z - q.z) < 1.5) { this.prisms.add(i); g.say({ t: 'prism', n: this.prisms.size }); g.gain(60); g.spill(q.x, q.y, q.z, 15); g.say({ t: 'save' }); } });
-    this.side(g, dt, use, d);
+    this.trains(g); this.side(g, dt, use, d);
     if (this.won) return;
     // the next island is not there yet for whoever jumps or glides across: the wind brings them back
     const next = this.zone < this.last ? r.islands[this.zone + 1] : null; if (next && Math.hypot((p.x - next.x) / next.rx, (p.z - next.z) / next.rz) < 1.1) { const y = g.voxels.floor(b.x, isle.y + 2, b.z + 2.6); Object.assign(p, { x: b.x, y, z: b.z + 2.6, vx: 0, vy: 0, vz: 0, dash: 0, launched: 0, safe: { x: b.x, y, z: b.z + 2.6 } }); this.speak('Bit', ['The wind says no. It wants its beacon first.']); g.say({ t: 'fell' }); }
@@ -59,6 +59,8 @@ export class Story {
     const bands = r.bands[this.zone]; if (this.band < bands.length && this.clockAt >= bands[this.band].after) this.send(g, bands[this.band++].who, isle.beacon.x, isle.beacon.z);
     if (this.charge >= 1) this.light(g);
   }
+  /** The trains keep running wherever Wick is, lit or not. */
+  private trains(g: Game) { const p = g.player; this.realm.rails?.forEach((q, i) => { const isle = this.realm.islands[q.zone]; if (g.film || Math.abs(p.z - isle.z) > isle.rz + 3) { this.rail[i] = this.clock + q.first; return; } if (this.clock < (this.rail[i] ??= this.clock + q.first)) return; this.rail[i] = this.clock + q.every; const a = q.dir > 0 ? -2 : 98; g.trains.push({ look: 'train', axis: q.axis, lane: q.lane, half: 1.5, y: q.y, dir: q.dir, a, b: 96 - a, pos: a, long: 13, speed: 27, born: g.time, at: g.time + 1.9, dmg: 22, hit: [] }); g.say({ t: 'horn', x: p.x + (q.axis === 'x' ? -q.dir * 14 : 0), z: q.axis === 'x' ? q.lane : p.z - q.dir * 14, look: 'train' }); }); }
   private clear(g: Game) { for (const q of [...g.foes]) g.wound(q, 1e5, false, q.x, q.y, q.z, true); g.clearAir(); }
 
   // ---- people, jobs and chests

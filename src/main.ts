@@ -20,7 +20,7 @@ import { clock, Menu } from './menu.ts';
 import { best, journey, keep, settings, wipe } from './save.ts';
 import { BOSSES } from './sim/game.ts';
 import { SORTS, type Kind } from './sim/foe.ts';
-import { realm, REALMS } from './sim/realms.ts';
+import { AHEAD, realm, REALMS } from './sim/realms.ts';
 import { SPELLS } from './sim/spells.ts';
 import type { Tool } from './sim/forge.ts';
 import type { Past } from './sim/story.ts';
@@ -66,7 +66,7 @@ let downAt = 0, endAt = 0;
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && menu.screen === 'play' && !manual) { menu.pause(game); save(); keys.clear(); } });
 
 /** What a guardian learns half way through, said on the screen. */
-const SECOND: Partial<Record<Kind, [string, string]>> = { mortar: ['Mortar curls up', 'He rolls three times. Step aside, then hit him while he is dizzy'], tidewright: ['The lake stands up', 'Every wave has a gap. Run for it'], gardener: ['The Gardener flowers', 'Its seeds come in spirals. Walk between them'] };
+const SECOND: Partial<Record<Kind, [string, string]>> = { mortar: ['Mortar curls up', 'He rolls three times. Step aside, then hit him while he is dizzy'], tidewright: ['The lake stands up', 'Every wave has a gap. Run for it'], gardener: ['The Gardener flowers', 'Its seeds come in spirals. Walk between them'], conductor: ['The clock starts', 'Jump over its hands. The trains now come both ways'] };
 function show(e: Event) {
   const p = game.player;
   switch (e.t) {
@@ -137,7 +137,7 @@ function draw(dt: number, dyaw = 0, dpitch = 0, paint = true) {
 function watch() {
   if (menu.screen !== 'play') return;
   if (game.down && time - downAt > 1.5) { document.exitPointerLock(); hud.show(false); const q = game.survival, s = game.story; if (q) menu.card('down', `<h2>The market fell at wave ${q.wave}</h2><dl class="score"><dt>Points</dt><dd>${q.score}</dd><dt>Best</dt><dd>${best.score}</dd><dt>Hush sent home</dt><dd>${game.kills}</dd><dt>Time</dt><dd>${clock(q.seconds)}</dd></dl><div class="acts"><button data-go="survival">Try again</button><button class="quiet" data-go="title">Leave to title</button></div>`); else if (s) { save(); menu.card('down', `<h2>The light went out</h2><p>${s.boss ? `${game.realm.boss.name} has ${Math.round(s.left * 100)}% of the Hush left inside.` : 'The last beacon still remembers you.'}</p><div class="acts"><button data-go="again">Get up</button><button class="quiet" data-go="title">Leave to title</button></div>`); } }
-  if (game.story?.won && time - endAt > 11) { const s = game.story, r = game.realm, next = REALMS.find((q) => q.id === r.next), left = r.jobs.filter((j) => !s.jobs.has(j.id)).length + r.chests.length - s.chests.size; save(); document.exitPointerLock(); hud.show(false); menu.card('end', `<h2>${r.name} is awake</h2><p>“${r.page}”</p><dl class="score"><dt>Time</dt><dd>${clock(s.seconds)}</dd><dt>Falls</dt><dd>${s.falls}</dd><dt>People awake</dt><dd>${s.woken.size} of ${r.folk.length}</dd><dt>Prisms</dt><dd>${s.prisms.size} of ${r.prisms.length}</dd></dl>${left ? `<p>There are still ${left} jobs and chests here. You can come back whenever you like.</p>` : ''}${next ? '' : '<p>The road goes on to Neon Hollow, a city that hangs upside down. It is not built yet.</p>'}<div class="acts">${next ? `<button data-go="intro:${next.id}">On to ${next.name}</button>` : ''}<button class="quiet" data-go="ways">Skills</button><button class="quiet" data-go="bench">Forge</button><button class="${next ? 'quiet' : ''}" data-go="worlds">Worlds</button></div>`); }
+  if (game.story?.won && time - endAt > 11) { const s = game.story, r = game.realm, next = REALMS.find((q) => q.id === r.next), left = r.jobs.filter((j) => !s.jobs.has(j.id)).length + r.chests.length - s.chests.size; save(); document.exitPointerLock(); hud.show(false); menu.card('end', `<h2>${r.name} is awake</h2><p>“${r.page}”</p><dl class="score"><dt>Time</dt><dd>${clock(s.seconds)}</dd><dt>Falls</dt><dd>${s.falls}</dd><dt>People awake</dt><dd>${s.woken.size} of ${r.folk.length}</dd><dt>Prisms</dt><dd>${s.prisms.size} of ${r.prisms.length}</dd></dl>${left ? `<p>There are still ${left} jobs and chests here. You can come back whenever you like.</p>` : ''}${next ? '' : `<p>The road goes on to ${AHEAD[r.number - 1]?.[0] ?? 'the end'}. It is not built yet.</p>`}<div class="acts">${next ? `<button data-go="intro:${next.id}">On to ${next.name}</button>` : ''}<button class="quiet" data-go="ways">Skills</button><button class="quiet" data-go="bench">Forge</button><button class="${next ? 'quiet' : ''}" data-go="worlds">Worlds</button></div>`); }
 }
 await loadCast(); document.querySelector('#wait')?.remove(); title();
 renderer.setAnimationLoop((now) => { const dt = Math.min(0.1, (now - last) / 1000); last = now; if (manual) return; picture.pace(dt); const y = yaw, x = pitch; if (menu.screen === 'play') { left += dt; while (left >= DT) { step(read()); left -= DT; } watch(); } else { left = 0; yaw = pitch = 0; taps.clear(); if ((menu.screen === 'pause' || ((menu.screen === 'forge' || menu.screen === 'skills') && playing()))) { picture.draw(); return; } } draw(dt, y, x); });

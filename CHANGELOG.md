@@ -2,6 +2,16 @@
 
 Versions are X.Y.Z: X breaks saves or changes the game, Y adds a feature, Z fixes one.
 
+## 0.13.0
+
+World 4, Neon Hollow: a city that hangs from the roof of a cavern.
+
+- Four islands: the last stop, a night market among houses that stand on their roofs, the switchyard and Grand Central. Trains cross three of them after sounding the horn, and they run over the Hush as gladly as you.
+- Its own people: the Collector reels you in with a harpoon, the Skitter jumps from afar, the Borer cracks the ground in a cross and the Lull drops charges where you are going.
+- The Conductor, with a station clock for a heart: fans of tickets, trains on the lines that light up, a ring that closes, and the hands of the clock.
+- Six people to wake, four jobs, four chests, five prisms, the fourth page of the diary, and three treasures: the lucky cat, the stopped watch and the return ticket.
+- The first beacon teaches Heft. Survival brings the new faces from wave 14.
+
 ## 0.12.0
 
 - A fifth spell, Heft. The quick cast throws them in the air, where everything hurts a third more; the big one opens a well that pulls everyone in, swallows shots and drops the lot. Survival teaches it at wave 8, and the forge improves it like the others.
