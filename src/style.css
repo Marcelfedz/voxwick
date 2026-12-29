@@ -50,6 +50,9 @@ kbd { opacity: .65; margin-right: 6px; }
 #says { position: absolute; left: 50%; bottom: 122px; transform: translateX(-50%); display: flex; gap: 16px; align-items: center; max-width: 740px; width: max-content; padding: 13px 22px; background: rgb(27 22 48 / .85); border-radius: 10px; text-shadow: none; }
 #says b { flex: none; width: 34px; height: 34px; border-radius: 9px; background: radial-gradient(#fff6d0, #ffc766); box-shadow: 0 0 14px #ffb347; } #says strong { font-size: 18px; color: var(--fire); display: block; margin-bottom: 2px; } #says span { font-size: 22px; line-height: 1.25; }
 #says.Mortar b, #says.boss b { background: radial-gradient(#ffd0a0, #ff3b5c); box-shadow: 0 0 14px #ff3b5c; }
+/* a guardian's entrance */
+#film { position: absolute; inset: 0; visibility: hidden; } #film::before, #film::after { content: ""; position: absolute; left: 0; right: 0; height: 11vh; background: #0c0918; transition: transform .35s cubic-bezier(.16,1,.3,1); } #film::before { top: 0; transform: translateY(-100%); } #film::after { bottom: 0; transform: translateY(100%); }
+#film p { position: absolute; left: 6vw; bottom: 15vh; max-width: 60vw; } #film strong { display: block; font-size: clamp(54px, 8vw, 118px); line-height: .9; color: #fff1cc; } #film span { font-size: 27px; } #hud.film > *:not(#film, #says) { visibility: hidden; } #hud.film #film { visibility: visible; } #hud.film #film::before, #hud.film #film::after { transform: none; } #hud.film #film p { animation: drop .6s .25s both cubic-bezier(.16,1,.3,1); } #hud.film #says { bottom: 2.2vh; }
 /* screens */
 #menu { position: fixed; inset: 0; display: grid; } #menu h1 { font-size: clamp(90px, 14vw, 220px); letter-spacing: -.02em; line-height: .85; color: #fff1cc; text-shadow: 0 6px 40px rgb(60 20 60 / .55), 0 2px 2px var(--ink); }
 #menu h2 { font-size: 54px; margin-bottom: 12px; text-wrap: balance; } #menu h3 { font-size: 26px; } #menu p { font-size: 22px; line-height: 1.35; text-wrap: pretty; }
