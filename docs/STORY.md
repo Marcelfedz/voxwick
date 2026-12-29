@@ -26,7 +26,6 @@ None of the guardians is a villain. Each one loved something, was afraid of losi
 | Mortar | "Day 1. I will keep them safe. I will keep them still." | A lamplighter wrote it |
 | The Tidewright | "Day 40. The sea took a boat today. I asked it to hold its breath, and it did." | The Hush began as a favour. There is a lantern drawn in the corner |
 | The Gardener | "Day 112. The lantern asked me if it hurts them. I said no. It has stopped asking. I think I will leave it here, where it is warm." | The lantern is **Bit**, and Bit was hers |
-
 | The Conductor | "Day 203. I told him nobody is late if the clock stops. He thanked me. There is nobody left to ask me if it hurts." | She left Bit behind, and with it the only voice that could have stopped her |
 
 Bit knew something was wrong, asked once, and then stopped asking. From here on Bit does not stop. World 4 is about going on with someone who hid something from you; world 5 about reading the whole diary; world 6 is a fight against your own job, done wrong, with the only friend she had on your side.
