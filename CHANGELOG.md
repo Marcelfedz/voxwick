@@ -2,6 +2,14 @@
 
 Versions are X.Y.Z: X breaks saves or changes the game, Y adds a feature, Z fixes one.
 
+## 0.11.0
+
+The second half of a guardian.
+
+- Every guardian makes an entrance: Mortar falls from the sky, the Tidewright breaks through the ice and the Gardener grows out of the ground. Any key skips it, and it is only seen once.
+- At half its health it stops, changes and learns something new. Mortar curls up and rolls three times, then stands dizzy; the Tidewright raises walls of water with one gap; the Gardener throws spirals of seeds.
+- A guardian could wear the body of the one from the world before. Not any more.
+
 ## 0.10.1
 
 - Fallen enemies free the graphics memory of their skeletons, so long sessions do not grow.

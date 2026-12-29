@@ -18,7 +18,7 @@ const NELL = [['A light! Good. I am Nell. The Hush missed me, I was asleep insid
 const AIRY = (k: Kind) => k === 'seer' || k === 'chime' || k === 'rimewing';
 export class Story {
   realm: Realm; past: Past; zone = 0; lit = 0; charge = 0; lighting = false; clock = 0; band = 0; entered = -1; lines: { line: Line; until: number }[] = []; building: Spot[] = []; falls = 0; won = false; wonAt = 0; boss = 0; bossDone = false; seconds = 0;
-  prisms: Set<number>; chests: Set<string>; woken: Set<string>; jobs: Set<string>; tasks: Task[] = []; near: Offer | null = null; hold = 0; ambush = ''; private told = new Set<string>(); private half = false; private tight = false;
+  prisms: Set<number>; chests: Set<string>; woken: Set<string>; jobs: Set<string>; tasks: Task[] = []; near: Offer | null = null; hold = 0; ambush = ''; private told = new Set<string>(); private half = false; /** The guardian has already made its entrance. */ private met = false; private tight = false;
   clockAt = 0; /** How much of the guardian is left; a fall gives back only a little. */ left = 1; private gift = 0; spots: { prisms: Spot[]; chests: Chest[]; folk: Folk[] };
   constructor(r: Realm, past: Past = newPast()) { this.realm = r; this.past = past; this.prisms = new Set(past.prisms); this.chests = new Set(past.chests); this.woken = new Set(past.folk); this.jobs = new Set(past.jobs); this.spots = { prisms: r.prisms, chests: r.chests, folk: r.folk }; }
   /** What to keep. */
@@ -44,7 +44,7 @@ export class Story {
     const next = this.zone < this.last ? r.islands[this.zone + 1] : null; if (next && Math.hypot((p.x - next.x) / next.rx, (p.z - next.z) / next.rz) < 1.1) { const y = g.voxels.floor(b.x, isle.y + 2, b.z + 2.6); Object.assign(p, { x: b.x, y, z: b.z + 2.6, vx: 0, vy: 0, vz: 0, dash: 0, launched: 0, safe: { x: b.x, y, z: b.z + 2.6 } }); this.speak('Bit', ['The wind says no. It wants its beacon first.']); g.say({ t: 'fell' }); }
     if (this.entered < this.zone && Math.abs(p.z - isle.z) < isle.rz - 1 && Math.abs(p.x - isle.x) < isle.rx) {
       this.entered = this.zone; g.say({ t: 'enter', name: isle.name }); this.tell(this.zone === 0 ? 'start' : last ? 'boss' : `arrive${this.zone}`);
-      if (last) { const m = g.spawn(r.boss.kind, r.boss.at.x, r.boss.at.y, r.boss.at.z); m.hp = m.max * this.left; if (this.left < 0.66) m.phase = 1; if (this.left < 0.33) m.phase = 2; this.boss = m.id; this.gift = Math.ceil(this.left * 8) - 1; } else if (this.zone) this.guards(g);
+      if (last) { const m = g.spawn(r.boss.kind, r.boss.at.x, r.boss.at.y, r.boss.at.z); m.hp = m.max * this.left; if (this.left < 0.66) m.phase = 1; if (this.left < 0.33) m.phase = 2; m.second = this.left < 0.5; this.boss = m.id; if (!this.met) { this.met = true; m.left = 3.4; if (m.kind === 'mortar') { m.y += 17; m.born -= 9; } g.show('enter', m, 4.6); } this.gift = Math.ceil(this.left * 8) - 1; } else if (this.zone) this.guards(g);
     }
     if (this.zone === 0 && this.entered === 0 && !this.told.has('shoot') && p.z < r.start.z - 4.5) { this.tell('shoot'); this.guards(g); }
     if (this.zone === 0 && d < 9) this.tell('beacon');
@@ -57,7 +57,7 @@ export class Story {
     const bands = r.bands[this.zone]; if (this.band < bands.length && this.clockAt >= bands[this.band].after) this.send(g, bands[this.band++].who, isle.beacon.x, isle.beacon.z);
     if (this.charge >= 1) this.light(g);
   }
-  private clear(g: Game) { for (const q of [...g.foes]) g.wound(q, 1e5, false, q.x, q.y, q.z, true); g.bolts = g.bolts.filter((q) => q.mine); g.marks = []; g.sweeps = []; }
+  private clear(g: Game) { for (const q of [...g.foes]) g.wound(q, 1e5, false, q.x, q.y, q.z, true); g.clearAir(); }
 
   // ---- people, jobs and chests
   private side(g: Game, dt: number, use: boolean, d: number) {
@@ -106,7 +106,7 @@ export class Story {
   }
   /** After a fall: back to the last beacon, with everything on this island as it was. */
   again(g: Game) {
-    this.falls++; this.left = Math.min(1, this.left + 0.12); const n = this.zone; g.foes = []; g.bolts = []; g.quakes = []; g.marks = []; g.sweeps = []; g.gardens = []; g.down = false; g.spare = g.mods.revive; this.entered = n - 1; this.lighting = false; this.charge = 0; this.hold = 0; this.boss = 0; this.half = false; this.tasks = []; this.ambush = ''; this.tight = false; this.stand(g);
+    this.falls++; this.left = Math.min(1, this.left + 0.12); const n = this.zone; g.foes = []; g.bolts = []; g.quakes = []; g.marks = []; g.sweeps = []; g.trains = []; g.film = null; g.gardens = []; g.down = false; g.spare = g.mods.revive; this.entered = n - 1; this.lighting = false; this.charge = 0; this.hold = 0; this.boss = 0; this.half = false; this.tasks = []; this.ambush = ''; this.tight = false; this.stand(g);
     for (const w of g.walls) if (g.voxels.get(w.x, w.y, w.z) === SPARK) g.voxels.set(w.x, w.y, w.z, AIR); g.walls = []; if (n === 0) this.told.delete('shoot'); this.lines = []; this.tell('fallen', true); while (this.building.length) this.plank(g, this.building.shift()!);
   }
   private stand(g: Game) { const n = this.zone, at = n ? this.realm.islands[n - 1] : null, s = this.realm.start, p = g.player; Object.assign(p, at ? { x: at.beacon.x + 0.5, y: at.y, z: at.beacon.z + (n === this.last ? 2.6 : -2.2) } : { x: s.x, y: s.y, z: s.z }, { vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, hp: p.max, dash: 0, slide: 0, launched: 0 }); p.y = Math.max(p.y, g.voxels.floor(p.x, p.y + 4, p.z)); p.safe = { x: p.x, y: p.y, z: p.z }; }

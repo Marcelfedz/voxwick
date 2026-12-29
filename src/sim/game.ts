@@ -5,7 +5,7 @@ import { COST, STRONGER, TOOLS, TOP, type Tool } from './forge.ts';
 import { makeFoe, SONG, SORTS, strike, think, type Foe, type Kind } from './foe.ts';
 import { Nav } from './nav.ts';
 import { AFTER, need, skill, SKILLS, type Skill } from './skills.ts';
-import { newPlayer, walk, type Input, type Moved, type Player } from './player.ts';
+import { idle, newPlayer, walk, type Input, type Moved, type Player } from './player.ts';
 import type { Job, Line, Prize, Realm } from './realm.ts';
 import { realm } from './realms.ts';
 import { relic, type Relic } from './relics.ts';
@@ -18,7 +18,7 @@ export const BOSSES = new Set<Kind>(['mortar', 'tidewright', 'gardener']);
 /** Coins for each point of experience a foe gives. */
 export const WORTH = 0.3;
 export const DT = 1 / 60, WALL_REST = 9, WALL_LIFE = 8, NOVA_FULL = 900;
-export interface Bolt { id: number; mine: boolean; /** Which spell, and whether it is the big one. */ spell?: Spell; big?: boolean; /** Sets alight whoever it hits. */ burn?: number; look: 'ember' | 'fireball' | 'laser' | 'rock' | 'orb'; colour: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; dmg: number; head: number; splash: number; breaks: number; life: number; born: number; gravity: number; size: number }
+export interface Bolt { id: number; mine: boolean; /** Which spell, and whether it is the big one. */ spell?: Spell; big?: boolean; /** Sets alight whoever it hits. */ burn?: number; look: 'ember' | 'fireball' | 'laser' | 'rock' | 'orb' | 'seed'; colour: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; dmg: number; head: number; splash: number; breaks: number; life: number; born: number; gravity: number; size: number }
 /** What Wick keeps from one world to the next. */
 export interface Hero { xp: number; level: number; taken: [string, number][]; hands: Hand[]; spells: Spell[]; spell: Spell; relics: string[]; hearts: number; mana: number; /** Coins in the purse. */ coins?: number; /** Marks above the first. */ tools?: Partial<Record<Tool, number>> }
 /** A coin on its way to the purse. */
@@ -28,10 +28,14 @@ export type Event = Moved | { t: 'fire'; hand: Hand } | { t: 'fireball' } | { t:
   | { t: 'hit'; foe: Foe; dmg: number; head: boolean; x: number; y: number; z: number } | { t: 'kill'; foe: Foe; head: boolean } | { t: 'hurt'; dmg: number; x: number; z: number } | { t: 'down' } | { t: 'wall'; x: number; y: number; z: number } | { t: 'wallgone' } | { t: 'nova' } | { t: 'novaready' } | { t: 'warn'; foe: Foe } | { t: 'shoot'; foe: Foe } | { t: 'bite'; foe: Foe } | { t: 'quake'; x: number; y: number; z: number; r: number } | { t: 'spawn'; foe: Foe }
   | { t: 'line'; line: Line } | { t: 'hush' } | { t: 'plank'; x: number; y: number; z: number } | { t: 'prism'; n: number } | { t: 'enter'; name: string } | { t: 'kindle' } | { t: 'lit'; n: number; x: number; y: number; z: number } | { t: 'won' } | { t: 'learn'; hand: Hand } | { t: 'heart'; taken: boolean } | { t: 'level'; n: number } | { t: 'took'; skill: Skill } | { t: 'wave'; n: number } | { t: 'cleared'; n: number }
   | { t: 'wake'; x: number; y: number; z: number; name: string } | { t: 'job'; job: Job } | { t: 'item'; job: Job; n: number; of: number; x: number; y: number; z: number } | { t: 'late'; job: Job } | { t: 'done'; job: Job } | { t: 'chest'; x: number; y: number; z: number; name: string; prize: Prize } | { t: 'ambush'; name: string } | { t: 'treasure'; relic: Relic } | { t: 'study'; spell: Spell } | { t: 'more'; what: 'heart' | 'mana'; n: number } | { t: 'save' } | { t: 'revive' }
-  | { t: 'coin'; n: number } | { t: 'clang'; x: number; y: number; z: number } | { t: 'dig'; foe: Foe } | { t: 'forge' } | { t: 'forged'; tool: Tool; mk: number } | { t: 'spell'; spell: Spell } | { t: 'zap'; x: number; y: number; z: number; tx: number; ty: number; tz: number } | { t: 'freeze'; foe: Foe } | { t: 'bloom'; x: number; y: number; z: number } | { t: 'mark'; x: number; y: number; z: number; r: number };
+  | { t: 'coin'; n: number } | { t: 'clang'; x: number; y: number; z: number } | { t: 'dig'; foe: Foe } | { t: 'forge' } | { t: 'forged'; tool: Tool; mk: number } | { t: 'spell'; spell: Spell } | { t: 'zap'; x: number; y: number; z: number; tx: number; ty: number; tz: number } | { t: 'freeze'; foe: Foe } | { t: 'bloom'; x: number; y: number; z: number } | { t: 'horn'; x: number; z: number; look: 'train' | 'wave' } | { t: 'film'; kind: Film['kind']; foe: Foe } | { t: 'cut' } | { t: 'mark'; x: number; y: number; z: number; r: number };
 /** A heart left by a foe; it flies to Wick from close by. */
 export interface Heart { x: number; y: number; z: number; vy: number; until: number }
 export interface Mods { fire: number; gun: number; mag: number; reload: number; mana: number; leech: number; pop: number; burn: number; guard: number; glide: number; thrift: number; dash: number; revive: number; compass: number; skates: number; magnet: number; sail: number; regen: number; nova: number; thorns: number; hop: number; pool: number; echo: number; eye: number; wind: number }
+/** Something wide that crosses the ground in a straight line: a train, or a piece of a wave. `pos` is its front, along `axis`; it waits until `at`. */
+export interface Train { look: 'train' | 'wave'; axis: 'x' | 'z'; lane: number; half: number; y: number; dir: 1 | -1; a: number; b: number; pos: number; long: number; speed: number; born: number; at: number; dmg: number; /** Who it has already run over. */ hit: number[] }
+/** A few seconds in which only the camera moves: a guardian arrives, or changes. */
+export interface Film { kind: 'enter' | 'turn'; foe: Foe; y: number; t: number; long: number; /** Nothing is pressed any more, so the next key skips it. */ free: boolean }
 /** A circle on the ground where something is about to come down. */
 export interface Mark { x: number; y: number; z: number; r: number; at: number; full: number; dmg: number; colour: number; mine: boolean }
 
@@ -39,7 +43,7 @@ const bare = (): Mods => ({ fire: 1, gun: 1, mag: 1, reload: 1, mana: 1, leech: 
 export class Game {
   realm: Realm; time = 0; voxels: Voxels; player: Player; arms = newArms(); foes: Foe[] = []; bolts: Bolt[] = []; events: Event[] = []; down = false; ids = 1; nova = 0; wallWait = 0; walls: { x: number; y: number; z: number; until: number }[] = [];
   mods: Mods = bare();
-  relics: string[] = []; private plus = 0; /** Falls that are not the end, until the next beacon. */ spare = 0; marks: Mark[] = []; /** Vines that turn round a point at knee height; jump them. */ sweeps: { x: number; y: number; z: number; a: number; turn: number; long: number; until: number; dmg: number; last: number }[] = []; gardens: { x: number; y: number; z: number; r: number; until: number; born: number }[] = [];
+  relics: string[] = []; private plus = 0; /** Falls that are not the end, until the next beacon. */ spare = 0; marks: Mark[] = []; trains: Train[] = []; film: Film | null = null; private ranOver = -9; /** Vines that turn round a point at knee height; jump them. */ sweeps: { x: number; y: number; z: number; a: number; turn: number; long: number; until: number; dmg: number; last: number }[] = []; gardens: { x: number; y: number; z: number; r: number; until: number; born: number }[] = [];
   nav = new Nav(); /** Rings running along the ground; jump them. */ quakes: { x: number; y: number; z: number; r: number; most: number; dmg: number; hit: boolean }[] = []; /** How quick and how hard the Hush is. */ fierce = 1; harsh = 1; tough = 1; private navAt = 0;
   story: Story | null = null; hearts: Heart[] = []; coins: Coin[] = []; purse = 0; tools: Partial<Record<Tool, number>> = {}; private sixth = 0; private third = 0; kills = 0; xp = 0; level = 0; /** Points put in each skill. */ taken = new Map<string, number>(); survival: Survival | null = null;
   constructor(mode?: 'story' | 'survival', at = 'sunbreak', hero?: Hero, past?: Past) {
@@ -97,18 +101,36 @@ export class Game {
   quake(x: number, y: number, z: number, most: number, dmg: number) { this.quakes.push({ x, y, z, r: 0.5, most, dmg: dmg * this.harsh, hit: false }); this.say({ t: 'quake', x, y, z, r: most }); }
 
   step(i: Input) {
-    if (this.down) return; this.time += DT; const p = this.player;
+    if (this.down) return; this.time += DT; const p = this.player; if (this.film) i = this.roll(i);
     walk(p, i, this.voxels, DT, (m) => { this.say(m); if (m.t === 'burn') this.hurt(12, p.x, p.z); if (m.t === 'fell') this.hurt(20, p.x, p.z); if (m.t === 'slide' || m.t === 'dash') this.rammed.clear(); }, this.realm.pads, this.realm.low); this.ram();
     if (this.time - p.hurtAt > 4 && p.hp < p.max * (this.mods.regen ? 1 : 0.6)) p.hp = Math.min(p.max * (this.mods.regen ? 1 : 0.6), p.hp + 13 * DT); // a rest gives back a little more than half
     this.hold(i); this.powers(i); this.fly();
     if (this.foes.length && this.time > this.navAt) { this.navAt = this.time + 0.3; if (p.ground || !this.nav.dist(p.x, p.y, p.z)) this.nav.fill(this.voxels, p.x, p.y, p.z); }
-    for (const f of [...this.foes]) { if (f.hp <= 0) continue; if (f.frozen > this.time) { f.vx = f.vz = 0; f.beam = null; this.voxels.move(f, DT, 22); if (f.y < this.realm.low + 2) f.hp = 0; continue; } f.chill = Math.max(0, f.chill - DT * 0.5); think(f, this, f.slow > this.time ? DT * 0.55 : DT); }
+    for (const f of [...this.foes]) { if (f.hp <= 0 || (this.film && this.film.foe !== f)) continue; if (f.frozen > this.time) { f.vx = f.vz = 0; f.beam = null; this.voxels.move(f, DT, 22); if (f.y < this.realm.low + 2) f.hp = 0; continue; } f.chill = Math.max(0, f.chill - DT * 0.5); think(f, this, f.slow > this.time ? DT * 0.55 : DT); }
+    for (const f of this.foes) if (BOSSES.has(f.kind) && !f.second && f.mood !== 'rise' && f.hp < f.max * 0.5 && f.hp > 0) this.turn(f);
     for (const f of this.foes) if (BOSSES.has(f.kind) && !f.under && p.y < f.y + f.h && p.y + p.h > f.y) { const dx = p.x - f.x, dz = p.z - f.z, d = Math.hypot(dx, dz) || 0.01, room = f.r + 0.7; if (d < room) { const x = f.x + dx / d * room, z = f.z + dz / d * room; if (this.voxels.free(x, p.y, z, p.r, p.h)) { p.x = x; p.z = z; } p.vx += dx / d * 3; p.vz += dz / d * 3; } } // nobody stands inside a guardian
-    this.ground();
+    this.ground(); this.rails();
     for (const q of this.quakes) { q.r += 11 * DT; const d = Math.hypot(p.x - q.x, p.z - q.z); if (!q.hit && (Math.abs(d - q.r) < 0.5 || (q.r < 1.5 && d < q.r)) && p.y - q.y < 0.7 && p.y - q.y > -1.5) { q.hit = true; this.hurt(q.dmg, q.x, q.z); p.vy = 6; p.ground = false; } } this.quakes = this.quakes.filter((q) => q.r < q.most);
     for (const f of this.foes) if (f.burn > 0) { const q = Math.min(f.burn, 14 * DT); f.burn -= q; this.wound(f, q, false, f.x, f.y + f.h / 2, f.z, true); }
     this.foes = this.foes.filter((f) => f.hp > 0); this.story?.step(this, DT, i.use); this.survival?.step(this, DT, i.use); this.gather();
     for (const h of this.hearts) { const d = Math.hypot(p.x - h.x, p.y + 0.8 - h.y, p.z - h.z); if (d < 1) { h.until = 0; p.hp = Math.min(p.max, p.hp + (this.mods.magnet ? 33 : 22)); this.say({ t: 'heart', taken: true }); } else if (d < (this.mods.magnet ? 18 : 5) && p.hp < p.max) { const k = (this.mods.magnet ? 16 : 11) * DT / d; h.x += (p.x - h.x) * k; h.y += (p.y + 0.8 - h.y) * k; h.z += (p.z - h.z) * k; } else { h.vy -= 14 * DT; const fl = this.voxels.floor(h.x, h.y, h.z) + 0.45; h.y += h.vy * DT; if (fl > 0 && h.y < fl) { h.y = fl; h.vy = 0; } } } this.hearts = this.hearts.filter((h) => h.until > this.time);
+  }
+
+  // ---- films
+  show(kind: Film['kind'], foe: Foe, long: number) { this.film = { kind, foe, y: this.voxels.floor(foe.x, foe.y + 1, foe.z), t: 0, long, free: false }; this.say({ t: 'film', kind, foe }); }
+  /** One step of the film: Wick stands still, and any new key ends it. */
+  private roll(i: Input): Input { const q = this.film!, any = i.jump || i.fire || i.use; q.t += DT; if (!any && q.t > 0.4) q.free = true; if (q.t >= q.long || (any && q.free) || q.foe.hp <= 0) { const p = this.player, f = q.foe; this.film = null; if (f.mood === 'rise') f.left = Math.min(f.left, 0.35); p.yaw = Math.atan2(-(f.x - p.x), -(f.z - p.z)); p.pitch = 0.1; this.arms.held = true; this.say({ t: 'cut' }); } return idle(); }
+  /** Half way through, a guardian stops, changes, and starts with what it has just learnt. */
+  private turn(f: Foe) { Object.assign(f, { second: true, open: false, under: false, beam: null, plan: 'call', mood: 'rise', left: this.story ? 2.4 : 1.2, stuck: f.kind === 'gardener' ? -1 : 0, pitch: 0, rest: 0.4, vx: 0, vz: 0, shots: f.kind === 'tidewright' ? 4 : 3 }); f.y = Math.max(f.y, this.voxels.floor(f.x, f.y + 9, f.z)); this.clearAir(); if (this.story) this.show('turn', f, 2.6); }
+  /** Takes away everything that could still hurt Wick. */
+  clearAir() { this.bolts = this.bolts.filter((b) => b.mine); this.marks = this.marks.filter((m) => m.mine); this.quakes = []; this.sweeps = []; this.trains = []; }
+  /** Trains and waves: they hurt Wick, and a train does not care who else is on the line. */
+  private rails() {
+    const p = this.player; for (const q of this.trains) {
+      if (this.time < q.at) continue; q.pos += q.dir * q.speed * DT; const on = (x: number, y: number, z: number, r: number) => { const w = q.axis === 'x' ? z : x, l = ((q.axis === 'x' ? x : z) - q.pos) * q.dir; return Math.abs(w - q.lane) < q.half + r && l < r && l > -q.long - r && y < q.y + 2.9 && y > q.y - 2; };
+      if (this.time - this.ranOver > 1 && p.dash <= 0 && !this.film && on(p.x, p.y, p.z, p.r)) { this.ranOver = this.time; const out = Math.sign((q.axis === 'x' ? p.z : p.x) - q.lane) || 1, w = q.look === 'train' ? 11 : 0, l = q.dir * (q.look === 'train' ? 7 : 10), x = q.axis === 'x'; this.hurt(q.dmg * this.harsh, x ? p.x - q.dir * 3 : p.x, x ? p.z : p.z - q.dir * 3); p.vx = x ? l : out * w; p.vz = x ? out * w : l; p.vy = 7.5; p.ground = false; }
+      if (q.look === 'train') for (const f of this.foes) if (!q.hit.includes(f.id) && !BOSSES.has(f.kind) && !f.under && on(f.x, f.y, f.z, f.r)) { q.hit.push(f.id); f.vy = 8; f.ground = false; if (q.axis === 'x') f.vx = q.dir * 14; else f.vz = q.dir * 14; this.wound(f, 160, false, f.x, f.y + f.h / 2, f.z); }
+    } this.trains = this.trains.filter((q) => (q.pos - q.dir * q.long - q.b) * q.dir < 0);
   }
 
   // ---- hands
@@ -207,7 +229,7 @@ export class Game {
     if (f.hp > 0) return; f.hp = 0; if (f.frozen > this.time && this.mk('rime') >= 5) { this.say({ t: 'boom', x: f.x, y: f.y + f.h / 2, z: f.z, r: 2.4, colour: SPELLS.rime.colour }); for (const o of this.foes) if (o !== f && o.hp > 0 && Math.hypot(o.x - f.x, o.y - f.y, o.z - f.z) < 5.5) { this.chill(o, 4); this.wound(o, 30, false, o.x, o.y + o.h * 0.6, o.z); } } this.say({ t: 'kill', foe: f, head }); this.kills++; this.gain(SORTS[f.kind].xp); if (this.mods.wind) this.player.dashWait = 0; this.spill(f.x, f.y + f.h / 2, f.z, Math.ceil(Math.min(120, SORTS[f.kind].xp * (f.grow > 1 ? 4 : 1)) * WORTH)); this.survival?.scored(this, SORTS[f.kind].xp); if (this.rand() < (SORTS[f.kind].xp > 30 ? 1 : f.kind === 'nib' ? 0.16 : 0.32)) { this.hearts.push({ x: f.x, y: f.y + 0.6, z: f.z, vy: 5, until: this.time + 14 }); this.say({ t: 'heart', taken: false }); } this.player.hp = Math.min(this.player.max, this.player.hp + this.mods.leech);
     if (this.mods.pop && head) this.boom(f.x, f.y + f.h * 0.7, f.z, this.mods.pop, 4, 0, 0xffc23d, true, f);
   }
-  hurt(dmg: number, x: number, z: number) { const p = this.player; if (this.down || p.dash > 0) return; dmg *= 1 - this.mods.guard; p.hp -= dmg; p.hurtAt = this.time; this.say({ t: 'hurt', dmg, x, z }); if (p.hp <= 0 && this.spare > 0) { this.spare--; p.hp = p.max * 0.5; p.vy = 8; p.ground = false; this.say({ t: 'revive' }); for (const f of this.foes) { const d = Math.hypot(f.x - p.x, f.z - p.z); if (d < 9 && !BOSSES.has(f.kind)) { f.vx += (f.x - p.x) / Math.max(d, 1) * 10; f.vz += (f.z - p.z) / Math.max(d, 1) * 10; f.vy = 5; f.ground = false; } } return; } if (p.hp <= 0) { p.hp = 0; this.down = true; this.say({ t: 'down' }); } }
+  hurt(dmg: number, x: number, z: number) { const p = this.player; if (this.down || p.dash > 0 || this.film) return; dmg *= 1 - this.mods.guard; p.hp -= dmg; p.hurtAt = this.time; this.say({ t: 'hurt', dmg, x, z }); if (p.hp <= 0 && this.spare > 0) { this.spare--; p.hp = p.max * 0.5; p.vy = 8; p.ground = false; this.say({ t: 'revive' }); for (const f of this.foes) { const d = Math.hypot(f.x - p.x, f.z - p.z); if (d < 9 && !BOSSES.has(f.kind)) { f.vx += (f.x - p.x) / Math.max(d, 1) * 10; f.vz += (f.z - p.z) / Math.max(d, 1) * 10; f.vy = 5; f.ground = false; } } return; } if (p.hp <= 0) { p.hp = 0; this.down = true; this.say({ t: 'down' }); } }
 
   // ---- wall and nova
   private powers(i: Input) {
