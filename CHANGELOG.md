@@ -2,6 +2,16 @@
 
 Versions are X.Y.Z: X breaks saves or changes the game, Y adds a feature, Z fixes one.
 
+## 0.16.0
+
+Buildings that are not made of cubes.
+
+- Walls are long stones and lapped boards of different lengths, set like real masonry, in every world. Metal comes in plates.
+- Roofs slope, with rows of tiles and eaves, instead of climbing in steps. Houses have beams, shutters, sills, arched doors and a chimney.
+- Market stalls are tents on thin posts. Street lamps no longer stand on tree trunks.
+- Neon Hollow's upside-down houses have real upside-down roofs, and the ribs of the Rustroot freighter are round.
+- It all still breaks piece by piece, and costs the same to draw.
+
 ## 0.15.0
 
 - The Drum is now what it always was, a shotgun, and says so: its sight is the circle it covers and turns gold when you are close enough, it does far more up close and little from afar, and it pushes them away.

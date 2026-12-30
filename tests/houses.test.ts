@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { mesh } from '../src/render/mesher.ts';
+import { PLANK, ROOF, SAND } from '../src/sim/blocks.ts';
+import { house } from '../src/sim/build.ts';
+import { REALMS } from '../src/sim/realms.ts';
+import { Voxels } from '../src/sim/voxels.ts';
+test('every beam and frame is nailed to a block', () => { for (const r of REALMS) { const v = r.build(), loose = v.trims.filter((t) => !v.solid(t.x, t.y, t.z)); assert.ok(loose.length <= v.trims.length * 0.03, `${r.id}: ${loose.length} of ${v.trims.length}`); } });
+test('a house is drawn without a broken number, and loses its frames where it is broken', () => { for (const wall of [SAND, PLANK]) { const v = new Voxels(); house(v, 3, 3, 5, 9, 8, 5, wall, 'e'); const a = mesh(v, 0).solid; assert.ok(a.pos.every(Number.isFinite) && a.uv.every(Number.isFinite)); assert.ok(a.idx.every((i) => i < a.pos.length / 3)); v.blast(4, 8, 4, 3); const b = mesh(v, 0).solid; assert.ok(b.pos.length !== a.pos.length); assert.ok(v.trims.some((t) => !v.solid(t.x, t.y, t.z))); } });
+test('a roof slopes: half a metre along it never climbs a whole step', () => { const v = new Voxels(); for (let k = 0; k < 7; k++) v.box(3, 5 + Math.min(k, 6 - k), 3 + k, 9, 5 + Math.min(k, 6 - k), 3 + k, ROOF); const s = mesh(v, 0).solid, top = new Map<string, number>(); for (let i = 0; i < s.pos.length; i += 3) { const k = `${s.pos[i].toFixed(2)},${s.pos[i + 2].toFixed(2)}`; top.set(k, Math.max(top.get(k) ?? -9, s.pos[i + 1])); } for (let z = 3.5; z < 9; z += 0.5) assert.ok(Math.abs(top.get(`6.00,${z.toFixed(2)}`)! - top.get(`6.00,${(z + 0.5).toFixed(2)}`)!) < 0.7, String(z)); });

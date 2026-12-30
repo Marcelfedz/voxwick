@@ -1,6 +1,6 @@
 /** World 2, Glasswater: a landing with a lighthouse, a fleet caught in the ice, the bones of a whale and the frozen eye of the sea. North is -z. */
 import { AIR, BONE, CLOTH, CRYSTAL, GLACIER, HULL, ICE, LAMP, LOG, PATH, PLANK, ROOF, SAIL, SAND, SNOW, STONE, TIMBER, WATER } from './blocks.ts';
-import { hash, house, inland, island, noise, path, plant, shrine } from './build.ts';
+import { hash, house, inland, island, noise, path, plant, post, shrine } from './build.ts';
 import { layPads, say, type Island, type Pad, type Realm } from './realm.ts';
 import { Voxels } from './voxels.ts';
 
@@ -35,8 +35,8 @@ function build() {
   for (let x = 14; x < 84; x++) for (let z = 95; z < 142; z++) { const t = inland(fleet, x, z); if (t > 0.06 && noise(x / 7, z / 7, 41) > 0.5) v.set(x, 11, z, ICE); if (t > 0.02 && t < 0.2 && noise(x / 3, z / 3, 42) > 0.55) v.box(x, 12, z, x, 12 + Math.floor(hash(x, z, 43) * 3), z, GLACIER); }
   for (let z = 96; z < 143; z++) for (let x = 46; x <= 50; x++) { v.box(x, 12, z, x, 16, z, AIR); if (v.get(x, 11, z)) v.set(x, 11, z, hash(x, z, 44) > 0.3 ? PATH : SNOW); }
   v.box(24, 12, 104, 40, 24, 134, AIR); v.box(56, 12, 106, 78, 24, 137, AIR); ship(v, 30, 118, 12, 26, 4, 5, 1, 9); ship(v, 68, 122, 12, 23, 4, 5, -1, 10); v.box(33, 12, 95, 46, 20, 108, AIR); ship(v, 38, 102, 12, 12, 3, 3, 1, 6);
-  for (const [x, z, h] of [[43, 122, 1], [44, 123, 2], [53, 126, 2], [54, 108, 1], [42, 112, 2], [58, 131, 1], [40, 134, 1]]) v.box(x, 12, z, x + 1, 11 + h, z + 1, PLANK); for (const [x, z] of [[45, 130], [51, 130], [45, 110], [51, 110]]) { v.box(x, 12, z, x, 14, z, LOG); v.set(x, 15, z, LAMP); }
-  v.box(53, 12, 117, 53, 14, 117, LOG); v.box(57, 12, 117, 57, 14, 117, LOG); v.box(52, 15, 115, 58, 15, 119, SAIL); shrine(v, fleet);
+  for (const [x, z, h] of [[43, 122, 1], [44, 123, 2], [53, 126, 2], [54, 108, 1], [42, 112, 2], [58, 131, 1], [40, 134, 1]]) v.box(x, 12, z, x + 1, 11 + h, z + 1, PLANK); for (const [x, z] of [[45, 130], [51, 130], [45, 110], [51, 110]]) { post(v, x, z, 12, 3, 0.3, 0.15); v.set(x, 15, z, LAMP); }
+  post(v, 53, 117, 12, 3, 0.3, 0.4); post(v, 57, 117, 12, 3, 0.3, 0.4); v.box(52, 15, 115, 58, 15, 119, SAIL); shrine(v, fleet);
   for (const [x, z, t, l] of [[20, 124, 6, 'reed'], [44, 138, 5, 'frost'], [78, 112, 6, 'reed'], [60, 103, 5, 'frost'], [22, 108, 5, 'frost']] as const) plant(v, l, x, z, 12, t);
   // ---- the whale: a spine and ribs one walks under, a skull with a room in it, a pool that never froze
   for (let x = 20; x < 78; x++) for (let z = 54; z < 90; z++) { const t = inland(whale, x, z); if (t > 0.05 && t < 0.24 && Math.abs(x - 48) > 5) v.box(x, 15, z, x, 15 + Math.floor(noise(x / 3, z / 3, 51) * 3), z, GLACIER); }
