@@ -20,8 +20,8 @@ export const SKILLS: Skill[] = [
   { id: 'feather', way: 'body', step: 4, name: 'Feather', says: () => 'One more jump in the air', most: 1, take: (g) => { g.player.extra++; } },
   { id: 'wind', way: 'body', step: 5, name: 'Second wind', says: () => 'Beating someone gives the dash back', most: 1, take: (g) => { g.mods.wind = 1; } },
 ];
-/** Which steps open each one: any of them is enough. */
-export const AFTER: Record<number, number[]> = { 1: [], 2: [1], 3: [1], 4: [2, 3], 5: [4] };
+/** Which step opens each one: a row is read from left to right. */
+export const AFTER: Record<number, number[]> = { 1: [], 2: [1], 3: [2], 4: [3], 5: [4] };
 export const skill = (id: string) => SKILLS.find((q) => q.id === id)!;
 /** Experience from one level to the next. */
 export const need = (level: number) => 45 + level * 30;
