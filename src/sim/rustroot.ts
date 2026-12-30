@@ -81,6 +81,7 @@ export const RUSTROOT: Realm = {
     [{ after: 1, who: { hopper: 2, trooper: 1 } }, { after: 10, who: { pod: 2, trooper: 1 } }, { after: 20, who: { sapper: 2, trooper: 1 } }, { after: 28, who: { warden: 1, hopper: 2 } }],
     [{ after: 1, who: { pod: 2, digger: 3 } }, { after: 10, who: { hopper: 3 } }, { after: 19, who: { warden: 1, trooper: 1, sapper: 1 } }, { after: 29, who: { hopper: 2, pod: 2 } }, { after: 36, who: { warden: 1, digger: 2 } }], [],
   ],
+  trials: [{ foe: 'hopper', name: 'The Swallower', grow: 2, hp: 420 }, 'sparks', 'hold', 'hold'],
   lighting: [24, 38, 44, 6], reach: [33, 52, 40, 340], gifts: [null, null, null, null], boss: { kind: 'gardener', name: 'The Gardener', task: 'Break the bulbs, then the heart', at: { x: 48.5, y: 18, z: 26.5 } }, spell: 'volt', tough: 1.7, harsh: 1.52, low: -8, next: 'neonhollow',
   page: 'Day 112. The lantern asked me if it hurts them. I said no. It has stopped asking. I think I will leave it here, where it is warm.',
   lines: {

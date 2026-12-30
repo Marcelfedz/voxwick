@@ -5,6 +5,7 @@ import { SORTS, type Foe, type Kind } from './foe.ts';
 import { SPELLS, type Spell } from './spells.ts';
 import type { Bolt, Game } from './game.ts';
 import { bridgeBlocks, BRIDGE_BLOCK, type Chest, type Folk, type Job, type Line, type Prize, type Realm, type Spot } from './realm.ts';
+import { SAYS, Task as Rite, wayOf } from './trials.ts';
 /** How near one has to stay to a beacon that is catching. */
 export const NEAR = 13;
 /** What is kept of a world between visits. */
@@ -21,14 +22,15 @@ const AIRY = (k: Kind) => k === 'seer' || k === 'chime' || k === 'rimewing' || k
 export class Story {
   realm: Realm; past: Past; zone = 0; lit = 0; charge = 0; lighting = false; clock = 0; band = 0; entered = -1; lines: { line: Line; until: number }[] = []; building: Spot[] = []; falls = 0; won = false; wonAt = 0; boss = 0; bossDone = false; seconds = 0;
   prisms: Set<number>; chests: Set<string>; woken: Set<string>; jobs: Set<string>; tasks: Task[] = []; near: Offer | null = null; hold = 0; ambush = ''; private told = new Set<string>(); private rail: number[] = []; private half = false; /** The guardian has already made its entrance. */ private met = false; private tight = false;
+  /** What it takes to light this beacon, when it is not only waiting. */ rite: Rite | null = null; private aimed: Spot | null = null;
   clockAt = 0; /** How much of the guardian is left; a fall gives back only a little. */ left = 1; private gift = 0; spots: { prisms: Spot[]; chests: Chest[]; folk: Folk[] };
   constructor(r: Realm, past: Past = newPast()) { this.realm = r; this.past = past; this.prisms = new Set(past.prisms); this.chests = new Set(past.chests); this.woken = new Set(past.folk); this.jobs = new Set(past.jobs); this.spots = { prisms: r.prisms, chests: r.chests, folk: r.folk }; }
   /** What to keep. */
   keep(): Past { return { zone: this.won ? 0 : this.zone, prisms: [...this.prisms], chests: [...this.chests], folk: [...this.woken], jobs: [...this.jobs], done: this.past.done || this.won, seconds: this.won ? 0 : this.seconds, falls: this.won ? 0 : this.falls, best: this.won ? Math.min(this.past.best || 1e9, this.seconds) : this.past.best }; }
   get last() { return this.realm.islands.length - 1; }
   get isle() { return this.realm.islands[Math.min(this.last, this.zone)]; }
-  get goal() { const i = this.isle; return { x: i.beacon.x + 0.5, y: i.y + 2.4, z: i.beacon.z + 0.5 }; }
-  get task() { if (this.won) return ''; if (this.zone === this.last && !this.bossDone) return this.boss ? this.realm.boss.task : `Cross to ${this.isle.name}`; if (this.lighting) return 'Stay close to the beacon'; return this.entered < this.zone ? `Cross to ${this.isle.name}` : 'Light the beacon'; }
+  get goal() { const i = this.isle, a = this.aimed; if (a) return { x: a.x, y: a.y + 2.4, z: a.z }; return { x: i.beacon.x + 0.5, y: i.y + 2.4, z: i.beacon.z + 0.5 }; }
+  get task() { if (this.won) return ''; if (this.zone === this.last && !this.bossDone) return this.boss ? this.realm.boss.task : `Cross to ${this.isle.name}`; if (this.lighting) return this.rite?.text ?? 'Stay close to the beacon'; return this.entered < this.zone ? `Cross to ${this.isle.name}` : 'Light the beacon'; }
   tell(k: string, again = false) { const list = this.realm.lines[k]; if (!list || (this.told.has(k) && !again)) return; this.told.add(k); if (k !== 'shoot' && k !== 'folk' && this.lines.length) { this.lines.length = this.lines[0].until ? 1 : 0; if (this.lines[0]) this.lines[0].until = Math.min(this.lines[0].until, this.clock + 0.5); } /* what happens now matters more than what was left to say */ for (const line of list) this.lines.push({ line, until: 0 }); }
   speak(who: string, texts: string[]) { this.lines = []; texts.forEach((text, i) => this.lines.push({ line: { id: `${who}${i}`, who, text }, until: 0 })); }
   /** Starts from a beacon that was lit on another day. */
@@ -55,8 +57,8 @@ export class Story {
       if (this.boss && !f) { this.bossDone = true; this.clear(g); this.tell('free'); } return;
     }
     if (!this.lighting) return;
-    if (d < NEAR) { this.clockAt += dt; this.charge = Math.min(1, this.clockAt / r.lighting[this.zone]); }
-    const bands = r.bands[this.zone]; if (this.band < bands.length && this.clockAt >= bands[this.band].after) this.send(g, bands[this.band++].who, isle.beacon.x, isle.beacon.z);
+    if (this.rite) { this.clockAt += dt; this.charge = this.rite.step(g, dt); this.aimed = this.rite.aim(g); } else if (d < NEAR) { this.clockAt += dt; this.charge = Math.min(1, this.clockAt / r.lighting[this.zone]); }
+    const bands = r.bands[this.zone]; if (this.band < bands.length && (this.clockAt >= bands[this.band].after * (this.rite ? 0.7 : 1) || (this.rite && this.charge * 0.95 > this.band / bands.length))) /* whoever is quick meets them sooner, not fewer */ this.send(g, bands[this.band++].who, isle.beacon.x, isle.beacon.z);
     if (this.charge >= 1) this.light(g);
   }
   /** The trains keep running wherever Wick is, lit or not. */
@@ -73,7 +75,7 @@ export class Story {
     for (const [i, q] of r.forges.entries()) { const d = far(q); if (i >= this.lit || d > 9) continue; if (!this.told.has('nell') && !this.lines.length && !g.foes.length) { this.told.add('nell'); this.speak('Nell', NELL[r.number - 1] ?? NELL[0]); } if (d < Math.min(best, 3.4) && !g.foes.some((f) => Math.hypot(f.x - p.x, f.z - p.z) < 14)) { best = d; at = { t: 'forge', id: `${i}`, label: 'use the forge', ...q }; } }
     if (at?.id !== this.near?.id || at?.t !== this.near?.t) this.hold = 0; this.near = at; if (this.zone === 0 && at?.t === 'folk') this.tell('folk');
     if (at && use && !at.label.startsWith('needs')) this.hold += dt / 0.6; else this.hold = Math.max(0, this.hold - dt * 3); if (!this.lighting) this.charge = at?.t === 'beacon' ? Math.min(1, this.hold) : 0;
-    if (at && this.hold >= 1) { this.hold = 0; if (at.t === 'forge') g.say({ t: 'forge' }); if (at.t === 'beacon') { this.charge = 0; this.lighting = true; this.band = 0; this.clockAt = 0; g.say({ t: 'kindle' }); if (this.zone === 0) this.tell('lighting'); } if (at.t === 'folk') this.wake(g, r.folk.find((f) => f.id === at.id)!); if (at.t === 'chest') { const c = r.chests.find((q) => q.id === at.id)!; if (c.lock === 'ambush') { this.ambush = c.id; g.say({ t: 'ambush', name: c.name }); this.ring(g, c); } else this.open(g, c); } }
+    if (at && this.hold >= 1) { this.hold = 0; if (at.t === 'forge') g.say({ t: 'forge' }); if (at.t === 'beacon') { this.charge = 0; this.lighting = true; this.band = 0; this.clockAt = 0; const trial = r.trials[this.zone], way = wayOf(trial); this.rite = way === 'hold' ? null : new Rite(g, trial, this.isle, r.lighting[this.zone]); this.aimed = this.rite?.aim(g) ?? null; g.say({ t: 'kindle', way }); if (this.rite) this.speak('Bit', [SAYS[way].line, ...(this.zone ? [] : r.lines.lighting.map((q) => q.text))]); else if (this.zone === 0) this.tell('lighting'); } if (at.t === 'folk') this.wake(g, r.folk.find((f) => f.id === at.id)!); if (at.t === 'chest') { const c = r.chests.find((q) => q.id === at.id)!; if (c.lock === 'ambush') { this.ambush = c.id; g.say({ t: 'ambush', name: c.name }); this.ring(g, c); } else this.open(g, c); } }
     if (this.ambush && this.tight && !g.foes.some((f) => f.name === 'ambush')) { const c = r.chests.find((q) => q.id === this.ambush)!; this.ambush = ''; this.tight = false; this.open(g, c); }
     for (const t of [...this.tasks]) this.work(g, t);
   }
@@ -104,13 +106,13 @@ export class Story {
   /** Newcomers rise in a ring round the beacon, on open ground and never next to Wick. */
   send(g: Game, who: Partial<Record<Kind, number>>, cx: number, cz: number, r0 = 9, r1 = 16) { for (const [k, n] of Object.entries(who) as [Kind, number][]) for (let i = 0; i < n; i++) { const q = g.openSpot(cx, cz, this.isle.y, r0, r1, SORTS[k].xp > 30 ? 1 : 0.5, 6); if (q) g.spawn(k, q.x, AIRY(k) ? q.y + 4 : q.y, q.z); } }
   light(g: Game) {
-    const n = this.zone, isle = this.realm.islands[n], end = n === this.last, gift = this.realm.gifts[n]; g.say({ t: 'lit', n, x: isle.beacon.x + 0.5, y: isle.y, z: isle.beacon.z + 0.5 }); this.lit++; this.zone++; this.lighting = false; this.charge = 0; g.player.hp = g.player.max; g.spare = g.mods.revive;
+    const n = this.zone, isle = this.realm.islands[n], end = n === this.last, gift = this.realm.gifts[n]; g.say({ t: 'lit', n, x: isle.beacon.x + 0.5, y: isle.y, z: isle.beacon.z + 0.5 }); this.lit++; this.zone++; this.lighting = false; this.charge = 0; this.rite = this.aimed = null; g.player.hp = g.player.max; g.spare = g.mods.revive;
     this.clear(g); if (!end) this.building.push(...bridgeBlocks(this.realm.bridges[n])); if (gift) { if (gift in SPELLS) g.study(gift as Spell); else g.learn(gift as Hand); }
     this.tell(end ? 'end' : `lit${n}`); if (end) { this.won = true; this.wonAt = this.clock; g.study(this.realm.spell); g.say({ t: 'won' }); } g.say({ t: 'save' });
   }
   /** After a fall: back to the last beacon, with everything on this island as it was. */
   again(g: Game) {
-    this.falls++; this.left = Math.min(1, this.left + 0.12); const n = this.zone; g.foes = []; g.bolts = []; g.quakes = []; g.marks = []; g.sweeps = []; g.trains = []; g.film = null; g.wells = []; g.gardens = []; g.down = false; g.spare = g.mods.revive; this.entered = n - 1; this.lighting = false; this.charge = 0; this.hold = 0; this.boss = 0; this.half = false; this.tasks = []; this.ambush = ''; this.tight = false; this.stand(g);
+    this.falls++; this.left = Math.min(1, this.left + 0.12); const n = this.zone; g.foes = []; g.bolts = []; g.quakes = []; g.marks = []; g.sweeps = []; g.trains = []; g.film = null; g.wells = []; g.gardens = []; g.down = false; g.spare = g.mods.revive; this.entered = n - 1; this.lighting = false; this.charge = 0; this.rite = this.aimed = null; this.hold = 0; this.boss = 0; this.half = false; this.tasks = []; this.ambush = ''; this.tight = false; this.stand(g);
     for (const w of g.walls) if (g.voxels.get(w.x, w.y, w.z) === SPARK) g.voxels.set(w.x, w.y, w.z, AIR); g.walls = []; if (n === 0) this.told.delete('shoot'); this.lines = []; this.tell('fallen', true); while (this.building.length) this.plank(g, this.building.shift()!);
   }
   private stand(g: Game) { const n = this.zone, at = n ? this.realm.islands[n - 1] : null, s = this.realm.start, p = g.player; Object.assign(p, at ? { x: at.beacon.x + 0.5, y: at.y, z: at.beacon.z + (n === this.last ? 2.6 : -2.2) } : { x: s.x, y: s.y, z: s.z }, { vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, hp: p.max, dash: 0, slide: 0, launched: 0 }); p.y = Math.max(p.y, g.voxels.floor(p.x, p.y + 4, p.z)); p.safe = { x: p.x, y: p.y, z: p.z }; }

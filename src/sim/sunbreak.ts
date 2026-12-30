@@ -88,6 +88,7 @@ export const SUNBREAK: Realm = {
     [{ after: 1, who: { husk: 2, nib: 2 } }, { after: 9, who: { brute: 1, nib: 2 } }, { after: 18, who: { seer: 2, husk: 1 } }, { after: 26, who: { nib: 4, husk: 1 } }],
     [{ after: 1, who: { husk: 3 } }, { after: 9, who: { nib: 4, seer: 1 } }, { after: 18, who: { brute: 1, husk: 2 } }, { after: 28, who: { seer: 2, nib: 3 } }, { after: 35, who: { brute: 1 } }], [],
   ],
+  trials: ['hold', 'knots', { foe: 'brute', name: 'The Lamp Eater', grow: 1.35, hp: 560 }, 'hold'],
   lighting: [20, 34, 42, 6], reach: [33, 52, 40, 340], gifts: ['rattle', 'longlight', null, null], boss: { kind: 'mortar', name: 'Mortar', task: "Break the Hush in Mortar's heart", at: { x: 48.5, y: 18, z: 22.5 } }, spell: 'rime', tough: 1, harsh: 1, low: -8, next: 'glasswater',
   page: 'Day 1. I will keep them safe. I will keep them still.',
   lines: {

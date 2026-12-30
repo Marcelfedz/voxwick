@@ -93,6 +93,7 @@ export const NEONHOLLOW: Realm = {
     [{ after: 1, who: { collector: 2, skitter: 2 } }, { after: 10, who: { lull: 2, skitter: 2 } }, { after: 20, who: { borer: 1, collector: 1 } }, { after: 28, who: { skitter: 4, lull: 1 } }],
     [{ after: 1, who: { skitter: 4, lull: 1 } }, { after: 10, who: { collector: 3 } }, { after: 19, who: { borer: 1, lull: 2 } }, { after: 29, who: { skitter: 3, collector: 2 } }, { after: 36, who: { borer: 1, skitter: 2 } }], [],
   ],
+  trials: ['walk', { foe: 'borer', name: 'The Night Shift', grow: 1.35, hp: 560 }, 'sparks', 'hold'],
   lighting: [24, 38, 44, 6], reach: [33, 52, 40, 340], gifts: ['heft', null, null, null], boss: { kind: 'conductor', name: 'The Conductor', task: 'Break the clock in his chest', at: { x: 48.5, y: 18, z: 24.5 } }, spell: 'heft', tough: 2.15, harsh: 2.2, low: -8, next: 'longlibrary',
   page: 'Day 203. He was so afraid of being late. I told him nobody is late if the clock stops. He thanked me. There is nobody left to ask me if it hurts.',
   lines: {

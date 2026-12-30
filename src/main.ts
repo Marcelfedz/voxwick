@@ -24,6 +24,7 @@ import { AHEAD, realm, REALMS } from './sim/realms.ts';
 import { SPELLS } from './sim/spells.ts';
 import type { Tool } from './sim/forge.ts';
 import type { Past } from './sim/story.ts';
+import { SAYS } from './sim/trials.ts';
 import { Hud } from './ui.ts';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!, renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
@@ -95,7 +96,8 @@ function show(e: Event) {
     case 'hush': hud.says('', ''); break;
     case 'enter': hud.banner(e.name); break;
     case 'plank': fx.spark(e.x + 0.5, e.y + 1, e.z + 0.5, 0xffd98a, 0, 4); break;
-    case 'kindle': fx.ring(p.x, p.y + 0.2, p.z, 13, 0xffb347, 0.9); hud.banner('Hold the light', 'Stay inside the ring', 3); break;
+    case 'kindle': fx.ring(p.x, p.y + 0.2, p.z, 13, 0xffb347, 0.9); hud.banner(SAYS[e.way].title, SAYS[e.way].how, 4); break;
+    case 'caught': fx.burst(e.x, e.y + 1, e.z, [0xffd34d, 0xfff6d0, 0xff8a2a], 46, 1.4); fx.ring(e.x, e.y + 0.3, e.z, 6, 0xffd98a, 0.5); fx.light(e.x, e.y + 1.5, e.z, 0xffd98a, 16, 0.4); break;
     case 'lit': props.spread(e.n); fx.nova(e.x, e.y + 3, e.z); fx.ring(e.x, e.y + 0.5, e.z, 26, 0xffd98a, 1.2); hud.banner('Beacon lit', `${e.n + 1} of 4`, 3.5); break;
     case 'learn': hud.banner(`${GUNS[e.hand].name}: press ${ORDER.indexOf(e.hand) + 1}`, GUNS[e.hand].about, 5); break;
     case 'prism': fx.boom(p.x, p.y + 1, p.z, 1, 0xb673ff); hud.banner(`Prism ${e.n} of ${game.realm.prisms.length}`, e.n === game.realm.prisms.length ? 'All of them. Somewhere a five-lock chest just clicked' : '', 2.5); break;

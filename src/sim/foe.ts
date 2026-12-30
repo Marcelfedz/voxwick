@@ -1,6 +1,6 @@
 /** What the Hush sends, and how it thinks. Every attack is announced before it lands. */
 import type { Game } from './game.ts';
-export type Kind = 'husk' | 'nib' | 'brute' | 'seer' | 'mortar' | 'dummy' | 'skimmer' | 'chime' | 'tidewright' | 'pod' | 'hopper' | 'bulb' | 'gardener' | 'corsair' | 'rimewing' | 'drowned' | 'trooper' | 'digger' | 'sapper' | 'warden' | 'collector' | 'skitter' | 'borer' | 'lull' | 'conductor';
+export type Kind = 'husk' | 'nib' | 'brute' | 'seer' | 'mortar' | 'dummy' | 'skimmer' | 'chime' | 'tidewright' | 'pod' | 'hopper' | 'bulb' | 'gardener' | 'corsair' | 'rimewing' | 'drowned' | 'trooper' | 'digger' | 'sapper' | 'warden' | 'collector' | 'skitter' | 'borer' | 'lull' | 'conductor' | 'knot';
 export interface Sort { name: string; hp: number; r: number; h: number; speed: number; /** Seconds of warning before it attacks. */ warn: number; rest: number; dmg: number; near: number; far: number; xp: number; about: string }
 export const SORTS: Record<Kind, Sort> = {
   dummy: { name: 'Dummy', hp: 100, r: 0.4, h: 1.8, speed: 0, warn: 1, rest: 1, dmg: 0, near: 0, far: 0, xp: 0, about: '' },
@@ -16,6 +16,7 @@ export const SORTS: Record<Kind, Sort> = {
   hopper: { name: 'Hopper', hp: 92, r: 0.6, h: 1.4, speed: 3.6, warn: 0.6, rest: 1.9, dmg: 15, near: 3, far: 15, xp: 20, about: 'Lands where you are standing' },
   bulb: { name: 'Bulb', hp: 190, r: 0.95, h: 2.3, speed: 0, warn: 1, rest: 9, dmg: 0, near: 0, far: 0, xp: 20, about: 'Keeps the Gardener shut' },
   gardener: { name: 'The Gardener', hp: 2700, r: 2.1, h: 6.6, speed: 0, warn: 0.9, rest: 0.9, dmg: 18, near: 0, far: 60, xp: 700, about: 'A plant that learned to fly a ship' },
+  knot: { name: 'Knot', hp: 120, r: 0.85, h: 2.3, speed: 0, warn: 1, rest: 9, dmg: 0, near: 0, far: 0, xp: 12, about: 'Ties a beacon down' },
   // Glasswater
   corsair: { name: 'Corsair', hp: 58, r: 0.4, h: 1.85, speed: 3.4, warn: 1, rest: 2.1, dmg: 17, near: 9, far: 34, xp: 16, about: 'Aims a red line at you, then one fast bolt' },
   rimewing: { name: 'Rimewing', hp: 34, r: 0.5, h: 0.9, speed: 5.6, warn: 0.5, rest: 1.9, dmg: 11, near: 5, far: 24, xp: 11, about: 'Circles overhead and dives' },
@@ -46,7 +47,7 @@ export function strike(f: Foe, x: number, y: number, z: number, dx: number, dy: 
   if (f.under) return null; const r = f.r + 0.08 + grow; let lo = 0, hi = max;
   for (const [o, d, a, b] of [[x, dx, f.x - r, f.x + r], [y, dy, f.y - grow, f.y + f.h + grow], [z, dz, f.z - r, f.z + r]]) { if (Math.abs(d) < 1e-9) { if (o < a || o > b) return null; continue; } let p = (a - o) / d, q = (b - o) / d; if (p > q) [p, q] = [q, p]; lo = Math.max(lo, p); hi = Math.min(hi, q); if (lo > hi) return null; }
   const weak = WEAK[f.kind]; if (weak) { const c = heart(f), t = Math.max(0, (c.x - x) * dx + (c.y - y) * dy + (c.z - z) * dz); return { d: lo, head: t < lo + 1.9 && Math.hypot(x + dx * t - c.x, y + dy * t - c.y, z + dz * t - c.z) < weak[2] + grow }; }
-  return { d: lo, head: f.kind !== 'nib' && f.kind !== 'seer' && f.kind !== 'rimewing' && f.kind !== 'lull' && f.kind !== 'skitter' && y + dy * Math.min(hi, lo + r) > f.y + f.h * 0.7 };
+  return { d: lo, head: f.kind !== 'nib' && f.kind !== 'seer' && f.kind !== 'rimewing' && f.kind !== 'lull' && f.kind !== 'skitter' && f.kind !== 'knot' && y + dy * Math.min(hi, lo + r) > f.y + f.h * 0.7 };
 }
 const turn = (f: Foe, to: number, most: number) => { let d = to - f.yaw; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; f.yaw += Math.max(-most, Math.min(most, d)); return Math.abs(d); };
 const RED = 0xff3b5c, flies = (f: Foe) => f.kind === 'seer' || f.kind === 'chime' || f.kind === 'rimewing' || f.kind === 'lull', leaps = (f: Foe) => f.kind === 'nib' || f.kind === 'skitter' || f.kind === 'digger';
@@ -56,7 +57,7 @@ export function think(f: Foe, g: Game, dt: number) {
   if (f.aloft > g.time) { f.beam = null; v.move(f, dt, flies(f) ? 0 : 14); if (f.y < g.realm.low + 2) f.hp = 0; return; } // nobody aims while falling upwards
   f.left -= dt; f.rest -= dt; let wx = 0, wz = 0, speed = s.speed;
   if (f.mood === 'rise') { turn(f, to, 9); if (f.kind === 'tidewright' && !f.second) { const y = g.realm.islands[3].y, was = f.y; f.y = y - 7 * Math.max(0, Math.min(1, (f.left - 0.5) / 1.5)); f.vy = 0; if (was < y - 3 && f.y >= y - 3) g.say({ t: 'quake', x: f.x, y, z: f.z, r: 12 }); if (f.left > 0) return; } if (f.left <= 0) f.mood = 'move'; }
-  else if (f.kind === 'mortar') { mortar(f, g, dt, d, to); return; } else if (f.kind === 'tidewright') { tidewright(f, g, dt, d, to); return; } else if (f.kind === 'gardener') { gardener(f, g, dt, to); return; } else if (f.kind === 'conductor') { conductor(f, g, dt, d, to); return; } else if (f.kind === 'bulb') return;
+  else if (f.kind === 'mortar') { mortar(f, g, dt, d, to); return; } else if (f.kind === 'tidewright') { tidewright(f, g, dt, d, to); return; } else if (f.kind === 'gardener') { gardener(f, g, dt, to); return; } else if (f.kind === 'conductor') { conductor(f, g, dt, d, to); return; } else if (f.kind === 'bulb' || f.kind === 'knot') return;
   else if (f.mood === 'move') {
     turn(f, to, dt * 7); const sees = d < s.far && v.sees(f.x, f.y + f.h * 0.75, f.z, p.x, p.y + 1.1, p.z);
     if (flies(f)) { const want = d < s.near ? -1 : d > s.far * 0.6 ? 1 : 0; wx = dx / d * want - dz / d * f.side * 0.7; wz = dz / d * want + dx / d * f.side * 0.7; const low = Math.max(p.y, v.floor(f.x, f.y, f.z)), high = low + (f.kind === 'rimewing' ? 3.1 : 4.6) + Math.sin(g.time * 1.4 + f.id) * 1.1; f.vy += ((high - f.y) * 2.2 - f.vy) * Math.min(1, dt * 3); }

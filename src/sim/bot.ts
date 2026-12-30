@@ -5,21 +5,23 @@ import type { Game } from './game.ts';
 import { SKILLS } from './skills.ts';
 import { Nav } from './nav.ts';
 import { idle, type Input } from './player.ts';
+const toGoalOf = (g: Game) => Math.hypot(g.story!.goal.x - g.player.x, g.story!.goal.z - g.player.z);
 export class Bot {
   private nav = new Nav(); private at = 0; private side = 1; private flip = 0; private wobble = 0; private seen = 0; private target = 0; private stuck = 0; private lx = 0; private lz = 0; private good: boolean; private use = 0; /** Where it was a while ago; whoever goes nowhere tries another way. */ private old = { x: 0, z: 0, t: 0 }; private lostTill = 0; private lostTo = 0;
   constructor(good: boolean) { this.good = good; }
   act(g: Game): Input {
     const i = idle(), p = g.player, t = g.time, s = g.story, goal = s ? s.goal : { x: 48.5, y: 14, z: 118.5 }, v = g.voxels; if (g.points) { const can = SKILLS.filter((q) => g.canGrow(q)); if (can.length) g.grow(can[Math.floor(g.rand() * can.length)].id); } const ey = p.y + p.eye;
-    if (t > this.at) { this.at = t + 0.5; this.nav.fill(v, goal.x + (s ? 2 : 0), goal.y - 0.4, goal.z + (s ? 0 : 0), 20000); } if (t > this.flip) { this.flip = t + 0.6 + g.rand() * 0.9; this.side *= -1; this.wobble = (g.rand() - 0.5) * 2; }
+    if (t > this.at) { this.at = t + 0.5; this.nav.fill(v, goal.x + (s && !s.rite ? 2 : 0), goal.y - 0.4, goal.z + (s ? 0 : 0), 20000); } if (t > this.flip) { this.flip = t + 0.6 + g.rand() * 0.9; this.side *= -1; this.wobble = (g.rand() - 0.5) * 2; }
     let best: Foe | null = null, bd = 60; for (const f of g.foes) { if (f.kind === 'gardener' && !f.open && g.foes.length > 1) continue; const d = Math.hypot(f.x - p.x, f.y - p.y, f.z - p.z); if (d < bd && v.sees(p.x, ey, p.z, f.x, f.y + f.h * 0.6, f.z)) { bd = d; best = f; } }
+    if (best && s?.rite?.way === 'sparks' && toGoalOf(g) < 7 && bd > 5) best = null;
     if (best && best.id !== this.target) { this.target = best.id; this.seen = t; }
     const toGoal = Math.hypot(goal.x - p.x, goal.z - p.z), w = this.nav.way(p.x, p.y, p.z); let wx = 0, wz = 0;
-    if (s?.lighting ? toGoal > 8 : !best || bd > 24 || (s && s.zone < s.last && toGoal > 20 && this.good)) { if (w) { wx = w.x; wz = w.z; } else if (toGoal > 3) { wx = (goal.x - p.x) / toGoal; wz = (goal.z - p.z) / toGoal; } }
+    const close = !s?.rite ? 8 : s.rite.way === 'sparks' ? 0.6 : s.rite.way === 'walk' ? 4 : best ? 9 : 2; if (s?.lighting ? toGoal > close : !best || bd > 24 || (s && s.zone < s.last && toGoal > 20 && this.good)) { if (w) { wx = w.x; wz = w.z; } else if (toGoal > (s?.rite ? 0.5 : 3)) { wx = (goal.x - p.x) / toGoal; wz = (goal.z - p.z) / toGoal; } }
     if (best) { const dx = (p.x - best.x) / bd, dz = (p.z - best.z) / bd, back = bd < (best.max > 1000 ? 10 : 6) ? 0.9 : 0, k = this.good ? 0.9 : 0.55; const mx = -dz * this.side * k + dx * back, mz = dx * this.side * k + dz * back; if (v.floor(p.x + mx * 1.6, p.y + 1, p.z + mz * 1.6) > p.y - 3) { wx += mx; wz += mz; } }
     // a careful person does not walk into lava or off the edge
     const n = Math.hypot(wx, wz); if (n > 0.1) { const fx = p.x + wx / n * 1.1, fz = p.z + wz / n * 1.1, fl = v.floor(fx, p.y + 1.2, fz); if ((fl < 0 && !v.solid(Math.floor(fx), Math.floor(p.y + 1.2), Math.floor(fz))) || v.get(Math.floor(fx), fl - 1, Math.floor(fz)) === 10) { if (w && !best) { wx = w.x; wz = w.z; } else { wx = -wx * 0.5; wz = -wz * 0.5; this.side *= -1; } } }
     if (!s && !best && g.foes.length) { const q = g.foes[0]; const n = Math.max(1, Math.hypot(q.x - p.x, q.z - p.z)); if (toGoal < 14) { wx = (q.x - p.x) / n; wz = (q.z - p.z) / n; } }
-    if (t - this.old.t > 7) { if (!best && !s?.lighting && Math.hypot(p.x - this.old.x, p.z - this.old.z) < 3) { this.lostTill = t + 1.6; this.lostTo = g.rand() * 6.283; } this.old = { x: p.x, z: p.z, t }; } if (t < this.lostTill) { wx = Math.sin(this.lostTo); wz = Math.cos(this.lostTo); }
+    if (t - this.old.t > 7) { if (!best && (!s?.lighting || s.rite) && Math.hypot(p.x - this.old.x, p.z - this.old.z) < 3) { this.lostTill = t + 1.6; this.lostTo = g.rand() * 6.283; } this.old = { x: p.x, z: p.z, t }; } if (t < this.lostTill) { wx = Math.sin(this.lostTo); wz = Math.cos(this.lostTo); }
     let yaw = Math.hypot(wx, wz) > 0.1 ? Math.atan2(-wx, -wz) : p.yaw, pitch = 0;
     if (best) {
       const a = g.arms, gun = GUNS[a.hand], speed = (a.hand === 'ember' ? g.magic.speed : gun.speed) || 1e4, c = best.kind === 'mortar' ? heart(best) : { x: best.x, y: best.y + best.h * (this.good ? 0.72 : 0.55), z: best.z }, lead = this.good ? bd / speed : bd / speed * 0.4, miss = this.good ? 0.016 : 0.055, x = c.x + best.vx * lead - p.x, z = c.z + best.vz * lead - p.z;

@@ -3,6 +3,7 @@ import type { Hand } from './arms.ts';
 import type { Kind } from './foe.ts';
 import { AIR, LIGHT, PAD } from './blocks.ts';
 import type { Spell } from './spells.ts';
+import type { Trial } from './trials.ts';
 import { SY, type Voxels } from './voxels.ts';
 export interface Spot { x: number; y: number; z: number }
 export interface Island { name: string; x: number; z: number; rx: number; rz: number; y: number; beacon: { x: number; z: number } }
@@ -21,7 +22,7 @@ export interface Folk extends Spot { id: string; name: string; zone: number; coa
 export interface Job { id: string; name: string; zone: number; task: string; prize: Prize; done: string; kind: 'gather' | 'light' | 'race' | 'hunt'; /** Things to pick up, lanterns to hit or rings to cross. */ spots: Spot[]; /** Seconds allowed, for lanterns and races. */ time?: number; foe?: { kind: Kind; name: string; grow: number; hp: number }; look?: 'seed' | 'cog' | 'bell' | 'fuse' | 'ticket' }
 export interface Realm {
   id: string; number: number; name: string; place: string; intro: string[]; islands: Island[]; start: Spot & { yaw: number }; bridges: Bridge[]; pads: Pad[]; rails?: Rail[]; /** Where Nell sets up, one for each island but the last, once its beacon is lit. */ forges: Spot[]; prisms: Spot[]; chests: Chest[]; folk: Folk[]; jobs: Job[]; build: () => Voxels;
-  /** Who lives here: one that shoots, one that bites, a heavy one and another. */ cast: [Kind, Kind, Kind, Kind]; /** Who waits on each island: kind, x, z. */ guards: [Kind, number, number][][]; /** Who comes while each beacon is being lit. */ bands: { after: number; who: Partial<Record<Kind, number>> }[][]; lighting: number[]; /** How far each beacon throws its colour. */ reach: number[];
+  /** Who lives here: one that shoots, one that bites, a heavy one and another. */ cast: [Kind, Kind, Kind, Kind]; /** Who waits on each island: kind, x, z. */ guards: [Kind, number, number][][]; /** Who comes while each beacon is being lit. */ bands: { after: number; who: Partial<Record<Kind, number>> }[][]; /** How each beacon is lit. */ trials: Trial[]; lighting: number[]; /** How far each beacon throws its colour. */ reach: number[];
   /** What each beacon teaches. */ gifts: (Hand | Exclude<Spell, 'ember'> | null)[]; boss: { kind: Kind; name: string; task: string; at: Spot }; /** What the last beacon teaches the wand. */ spell: Spell; lines: Record<string, Line[]>; page: string; /** How much harder than the first world. */ tough: number; harsh: number; /** Falling below this is a fall. */ low: number; next: string;
 }
 export const say = (id: string, text: string, who = 'Bit'): Line => ({ id, who, text });

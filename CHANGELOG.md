@@ -2,6 +2,15 @@
 
 Versions are X.Y.Z: X breaks saves or changes the game, Y adds a feature, Z fixes one.
 
+## 0.17.0
+
+Five ways to light a beacon.
+
+- Holding the ring is now one of five. The others: break the four knots that tie the light down, run and catch five sparks that burst when you touch them, walk a shy light home, or take it back from whoever ate it.
+- No two islands in a row ask for the same, and what to do is always written at the top left and marked on the screen.
+- The Hush comes at the pace you set: quick players meet everyone sooner, not fewer of them.
+- Three new named enemies: the Lamp Eater, the Swallower and the Night Shift.
+
 ## 0.16.0
 
 Buildings that are not made of cubes.
