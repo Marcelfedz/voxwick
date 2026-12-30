@@ -2,6 +2,12 @@
 
 Versions are X.Y.Z: X breaks saves or changes the game, Y adds a feature, Z fixes one.
 
+## 0.15.0
+
+- The Drum is now what it always was, a shotgun, and says so: its sight is the circle it covers and turns gold when you are close enough, it does far more up close and little from afar, and it pushes them away.
+- Guns are called what they are: pistol, machine gun, sniper and shotgun. A new one tells you its key.
+- Several bolts at once add up to one number over the enemy.
+
 ## 0.14.0
 
 Screens one can read.

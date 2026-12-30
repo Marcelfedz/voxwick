@@ -90,7 +90,7 @@ export const GLASSWATER: Realm = {
   lines: {
     start: [say('g_start1', 'Brrr. I do not even have skin and I am cold.'), say('g_start2', 'The sea is not frozen, Wick. It is holding still. That is worse.')], shoot: [say('g_shoot', 'New ones! Skimmers. They run straight and they cannot stop. Be somewhere else.')], folk: [say('g_folk', 'Somebody fell asleep out here. Hold G. Quick, before I do too.')],
     beacon: [say('g_beacon', 'There it is. Someone wrapped it in blankets. That is the saddest thing I have ever seen.')], lighting: [say('g_lighting', 'Come on, come on, catch!')],
-    lit0: [say('g_lit0', 'Look UP. That is the aurora. I thought it was a story.'), say('g_lit0b', 'And a new shape, press 5. It is called Drum. Stand close when you play it.')],
+    lit0: [say('g_lit0', 'Look UP. That is the aurora. I thought it was a story.'), say('g_lit0b', 'And a new gun, press 5. A shotgun! It is no good from afar. Walk right up to them, and knock.')],
     arrive1: [say('g_fleet', 'Forty ships. That floating one is a Chime: while it sings, nothing near it can be hurt much. Pop it first.')], lit1: [say('g_lit1', 'They are moving! Only a bit. Only a creak. But they are moving.')],
     arrive2: [say('g_whale', 'Oh, it is a whale. It was. Whales sang the ships home, before lighthouses.')], lit2: [say('g_lit2', 'The last bridge goes to the Eye. He is under the ice, Wick. I can feel him turning.')],
     boss: [say('g_boss1', 'NO WAVES. NO WRECKS. NO ONE LOST.', 'The Tidewright'), say('g_boss2', 'The lamp in his face, that is where the Hush lives. And when he dives, do not stand still!')], half: [say('g_half', 'ONE BOAT. I ONLY LOST ONE BOAT.', 'The Tidewright')],

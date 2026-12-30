@@ -1,6 +1,6 @@
 /** Everything written on the screen. */
 import * as THREE from 'three';
-import { GUNS, ORDER, spread } from './sim/arms.ts';
+import { CLOSE, GUNS, ORDER, spread } from './sim/arms.ts';
 import { NOVA_FULL, WALL_REST, type Game } from './sim/game.ts';
 import { TOP } from './sim/forge.ts';
 import { need } from './sim/skills.ts';
@@ -10,12 +10,12 @@ const el = <T extends HTMLElement>(html: string) => { const d = document.createE
 const root = document.querySelector<HTMLElement>('#ui')!, $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
 export const setText = (q: HTMLElement, s: string) => { if (q.textContent !== s) q.textContent = s; };
 export class Hud {
-  private pops: { e: HTMLElement; at: THREE.Vector3; t: number; dx: number }[] = []; private signs: HTMLElement[] = []; private had = -1; private mark = 0; private harm: { e: HTMLElement; x: number; z: number; t: number }[] = [];
+  private pops: { e: HTMLElement; at: THREE.Vector3; t: number; dx: number; id: number; n: number }[] = []; private signs: HTMLElement[] = []; private had = -1; private mark = 0; private harm: { e: HTMLElement; x: number; z: number; t: number }[] = [];
   constructor() {
     root.append(el(`<div id="hud"><div id="hurt"></div><div id="scope"><i></i></div><div id="cross"><i></i><i></i><i></i><i></i><b></b></div><div id="mark"><i></i><i></i></div><div id="charge"><i></i></div>
       <div id="life"><strong></strong><div class="bar"><i></i></div></div><div id="powers"><div data-k="E"><i></i><span>Dash</span></div><div data-k="F"><i></i><span>Wall</span></div><div data-k="Q"><i></i><span>Nova</span></div></div>
       <div id="arms"><div id="ammo"><strong></strong><small></small></div><div id="slots">${ORDER.map((h, i) => `<span data-h="${h}"><kbd>${i + 1}</kbd>${GUNS[h].name}</span>`).join('')}</div><div id="spells"></div><div id="mk"><span></span>${'<i></i>'.repeat(TOP)}</div></div><div id="pops"></div><div id="goal"><i></i><span></span></div><div id="task"><strong></strong><div class="bar"><i></i></div></div><div id="jobs"></div><div id="marks"></div><div id="boss" hidden><strong>Mortar</strong><div class="bar"><i></i></div></div><div id="use" hidden><kbd>G</kbd><span></span><i></i></div><div id="banner"><strong></strong><span></span></div><div id="film"><p><strong></strong><span></span></p></div><div id="says" hidden><b></b><p><strong></strong><span></span></p></div><div id="prisms"></div><div id="purse"><i></i><span></span></div><div id="level"><strong></strong><div class="bar"><i></i></div><span></span></div><div id="points" hidden><kbd>Tab</kbd><span></span></div></div>`));
-    for (let i = 0; i < 26; i++) { const e = document.createElement('b'); $('#pops').append(e); this.pops.push({ e, at: new THREE.Vector3(), t: 0, dx: 0 }); }
+    for (let i = 0; i < 26; i++) { const e = document.createElement('b'); $('#pops').append(e); this.pops.push({ e, at: new THREE.Vector3(), t: 0, dx: 0, id: 0, n: 0 }); }
     for (let i = 0; i < 16; i++) { const e = document.createElement('b'); e.hidden = true; $('#marks').append(e); this.signs.push(e); }
     for (let i = 0; i < 4; i++) { const e = document.createElement('i'); $('#hurt').append(e); this.harm.push({ e, x: 0, z: 0, t: 0 }); }
   }
@@ -37,11 +37,11 @@ export class Hud {
   /** Black bars and a name while the camera is away. */
   film(name: string, about: string) { setText($('#film strong'), name); setText($('#film span'), about); $('#hud').classList.add('film'); } cut() { $('#hud').classList.remove('film'); }
   show(on: boolean) { this.cut(); $('#hud').hidden = !on; }
-  hit(at: THREE.Vector3, dmg: number, head: boolean, kill: boolean) { this.mark = kill ? 0.34 : Math.max(this.mark, 0.16); const m = $('#mark'); m.className = kill ? 'kill' : head ? 'head' : ''; if (dmg < 1) return; const q = this.pops.reduce((a, b) => a.t < b.t ? a : b); q.at.copy(at); q.t = 0.75; q.dx = (Math.random() - 0.5) * 50; q.e.textContent = String(Math.round(dmg)); q.e.className = head ? 'head' : ''; }
+  hit(at: THREE.Vector3, dmg: number, head: boolean, kill: boolean, id = 0) { this.mark = kill ? 0.34 : Math.max(this.mark, 0.16); const m = $('#mark'); m.className = kill ? 'kill' : head ? 'head' : ''; if (dmg < 1) return; const same = this.pops.find((o) => o.id === id && o.t > 0.66); if (same) { same.n += dmg; same.e.textContent = String(Math.round(same.n)); if (head) same.e.className = 'head'; return; } /* several bolts at once are one number */ const q = this.pops.reduce((a, b) => a.t < b.t ? a : b); q.at.copy(at); q.t = 0.75; q.dx = (Math.random() - 0.5) * 50; q.id = id; q.n = dmg; q.e.textContent = String(Math.round(dmg)); q.e.className = head ? 'head' : ''; }
   hurt(x: number, z: number) { const q = this.harm.reduce((a, b) => a.t < b.t ? a : b); Object.assign(q, { x, z, t: 1 }); }
   update(g: Game, cam: THREE.PerspectiveCamera, dt: number) {
     const p = g.player, a = g.arms, gun = GUNS[a.hand], low = p.hp / p.max < 0.35, life = $('#life'); setText(life.querySelector('strong')!, String(Math.ceil(p.hp))); life.style.setProperty('--k', String(p.hp / p.max)); life.classList.toggle('low', low); $('#hurt').style.setProperty('--red', String(Math.max(0, 0.75 - (g.time - p.hurtAt) * 1.6) + (low ? 0.28 : 0)));
-    const wide = spread(a, Math.hypot(p.vx, p.vz)), px = Math.max(4, wide / (cam.fov * Math.PI / 360) * innerHeight / 2); $('#cross').style.setProperty('--gap', `${px.toFixed(1)}px`); const scope = a.hand === 'longlight' && a.aim > 0.9; $('#cross').hidden = scope || (a.aim > 0.6 && a.hand !== 'ember'); $('#scope').hidden = !scope;
+    const wide = spread(a, Math.hypot(p.vx, p.vz)), px = Math.max(4, wide / (cam.fov * Math.PI / 360) * innerHeight / 2); $('#cross').style.setProperty('--gap', `${px.toFixed(1)}px`); const scope = a.hand === 'longlight' && a.aim > 0.9; $('#cross').classList.toggle('ring', a.hand === 'drum'); if (a.hand === 'drum') $('#cross').classList.toggle('near', g.foes.some((f) => { const x = f.x - p.x, z = f.z - p.z, d = Math.hypot(x, z); return d < CLOSE + f.r && (-Math.sin(p.yaw) * x - Math.cos(p.yaw) * z) / (d || 1) > 0.94; })); $('#cross').hidden = scope || (a.aim > 0.6 && a.hand !== 'ember' && a.hand !== 'drum'); $('#scope').hidden = !scope;
     this.mark = Math.max(0, this.mark - dt); $('#mark').style.opacity = String(Math.min(1, this.mark * 8)); $('#charge').hidden = !a.charge; $('#charge').style.setProperty('--k', String(a.charge)); $('#charge').classList.toggle('full', a.charge >= 1);
     const [dash, wall, nova] = [...$('#powers').children] as HTMLElement[]; for (const [e, k] of [[dash, 1 - p.dashWait / DASH], [wall, 1 - g.wallWait / WALL_REST], [nova, g.nova / NOVA_FULL]] as const) { e.style.setProperty('--k', k.toFixed(3)); e.classList.toggle('ready', k >= 1); }
     setText($('#ammo strong'), a.hand === 'ember' ? String(Math.floor(a.mana)) : a.reload ? '··' : String(a.ammo[a.hand])); setText($('#ammo small'), a.hand === 'ember' ? 'mana' : `/ ${g.clip(a.hand)}`); const tone = '#' + (a.hand === 'ember' ? g.magic.colour : gun.colour).toString(16).padStart(6, '0'); $('#arms').style.setProperty('--tone', tone); $('#charge').style.setProperty('--tone', tone); this.gems(g); const mk = g.mk(g.tool); setText($('#mk span'), `Mark ${mk}`); [...$('#mk').querySelectorAll('i')].forEach((e, i) => e.classList.toggle('on', i < mk));
