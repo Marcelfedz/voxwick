@@ -1,6 +1,6 @@
 /** World 1, Sunbreak: garden, market, foundry and the golem's court, each on its own floating island. North is -z. */
-import { CLOTH, CRYSTAL, DIRT, GRASS, LAMP, LAVA, LOG, METAL, PANEL, PATH, PLANK, ROOF, RUST, SAND, STONE } from './blocks.ts';
-import { hash, house, inland, island, noise, path, plant, shrine } from './build.ts';
+import { CLOTH, CRYSTAL, DIRT, GRASS, LAMP, LAVA, METAL, PANEL, PATH, PLANK, ROOF, RUST, SAND, STONE } from './blocks.ts';
+import { hash, house, inland, island, noise, path, plant, post, shrine, stall } from './build.ts';
 import { layPads, say, type Island, type Pad, type Realm } from './realm.ts';
 import { Voxels } from './voxels.ts';
 
@@ -27,9 +27,9 @@ function buildSunbreak() {
   island(v, market, GRASS, DIRT);
   path(v, 14, 48, 142, 48, 96, 2); path(v, 14, 20, 120, 76, 120, 1); path(v, 14, 30, 108, 66, 108, 1); v.box(43, 13, 115, 53, 13, 125, PATH);
   house(v, 32, 126, 14, 8, 7, 4, SAND, 'e'); house(v, 56, 127, 14, 9, 7, 5, SAND, 'w'); house(v, 21, 112, 14, 8, 7, 5, PLANK, 'e'); house(v, 62, 111, 14, 8, 8, 4, SAND, 'w'); house(v, 33, 99, 14, 7, 6, 4, PLANK, 'e'); house(v, 57, 99, 14, 7, 6, 4, SAND, 'w');
-  for (const [x, z, c] of [[40, 116, CLOTH], [54, 116, ROOF], [40, 123, ROOF], [54, 123, CLOTH]]) { for (const [a, b] of [[0, 0], [3, 0], [0, 2], [3, 2]]) v.box(x + a, 14, z + b, x + a, 16, z + b, LOG); for (let a = -1; a <= 4; a++) for (let b = -1; b <= 3; b++) v.set(x + a, 17, z + b, (a & 1) ? c : SAND); v.box(x + 1, 14, z + 1, x + 2, 14, z + 1, PLANK); }
+  for (const [x, z, c] of [[40, 116, CLOTH], [54, 116, ROOF], [40, 123, ROOF], [54, 123, CLOTH]]) stall(v, x, z, 14, c);
   v.box(46, 14, 118, 50, 14, 122, STONE); v.box(47, 14, 119, 49, 14, 121, CRYSTAL); v.box(48, 15, 120, 48, 17, 120, CRYSTAL); // the fountain
-  for (const [x, z] of [[45, 134], [51, 134], [45, 111], [51, 111], [32, 122], [64, 122]]) { v.box(x, 14, z, x, 16, z, LOG); v.set(x, 17, z, LAMP); }
+  for (const [x, z] of [[45, 134], [51, 134], [45, 111], [51, 111], [32, 122], [64, 122]]) { post(v, x, z, 14, 3, 0.3, 0.15); v.set(x, 17, z, LAMP); }
   for (const [x, z, t, l] of [[75, 127, 8, 'bell'], [21, 125, 7, 'lotus'], [42, 138, 7, 'clock'], [71, 103, 7, 'lotus'], [27, 104, 8, 'bell'], [54, 138, 6, 'bell'], [78, 122, 6, 'clock'], [18, 117, 6, 'clock'], [76, 107, 6, 'bell']] as const) plant(v, l, x, z, 14, t);
   for (let x = 86; x <= 95; x++) for (let z = 113; z <= 123; z++) { const t = 1 - Math.hypot(x - 91, z - 118) / 4.6; if (t > 0) for (let d = 1; d <= 2 + t * 5; d++) v.set(x, 14 - d, z, d === 1 ? GRASS : STONE); }
   shrine(v, market);

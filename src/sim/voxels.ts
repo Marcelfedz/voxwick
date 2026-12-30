@@ -8,7 +8,10 @@ export interface Broken { x: number; y: number; z: number; kind: number }
 
 /** A plant bigger than a block. It stands while the block at its foot does. */
 export interface Plant { kind: 'bell' | 'clock' | 'lotus' | 'reed' | 'frost' | 'palm' | 'coil' | 'parasol' | 'wire'; x: number; y: number; z: number; /** Metres tall, or long in the case of a palm's leaves. */ tall: number; seed: number }
+/** Something nailed to a block: a frame, a beam, a shutter. A straight piece from `p` to `q`, `w` wide and `d` deep towards `face`; it goes when its block goes. */
+export interface Trim { x: number; y: number; z: number; p: number[]; q: number[]; w: number; d: number; face: 'x' | 'z'; kind: number }
 export class Voxels {
+  trims: Trim[] = [];
   plants: Plant[] = [];
   data = new Uint8Array(SX * SY * SZ);
   /** Chunks whose picture is out of date. */

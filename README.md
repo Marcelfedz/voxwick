@@ -2,7 +2,7 @@
 
 A first-person shooter with magic. The Hush has taken the colour out of the world; you carry the last Spark. Light the beacons, wake the people it put to sleep, and free the guardians it is hiding in.
 
-![The garden of Sunbreak](docs/title.jpg)
+![The market of Sunbreak](docs/title.jpg)
 
 - **Four worlds**, each with its own enemies, guardian, map and page of the diary.
 - **A wand that learns**: fire, lightning, frost, thorns and gravity, each with a quick cast and a big one. And four guns, if you prefer.
