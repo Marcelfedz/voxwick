@@ -2,6 +2,15 @@
 
 Versions are X.Y.Z: X breaks saves or changes the game, Y adds a feature, Z fixes one.
 
+## 0.14.0
+
+Screens one can read.
+
+- Pause shows one thing at a time: what to do now, spells, treasure, controls or settings, with the way back always in the same place. The rest of the screen gets out of the way.
+- The skill map is three straight rows that open from left to right, each circle with its name. Nothing overlaps on a small window any more.
+- The forge uses the same picture, with the price under each thing.
+- Escape also closes the pause.
+
 ## 0.13.0
 
 World 4, Neon Hollow: a city that hangs from the roof of a cavern.

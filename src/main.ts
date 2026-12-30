@@ -33,7 +33,7 @@ const size = () => { camera.aspect = hands.camera.aspect = innerWidth / innerHei
 
 // ---- keys and mouse; a press between two steps must not be lost
 const keys = new Set<string>(), taps = new Set<string>(); let bot: import('./sim/bot.ts').Bot | null = null, yaw = 0, pitch = 0, swap = 0, last = 0, left = 0, time = 0, manual = false, tilt = 0, punch = 0, fov = FOV;
-addEventListener('keydown', (e) => { if (e.repeat) return; keys.add(e.code); taps.add(e.code); if (/^Digit[1-5]$/.test(e.code)) swap = +e.code[5]; if (['Space', 'Tab'].includes(e.code)) e.preventDefault(); const board = menu.screen === 'forge' || menu.screen === 'skills'; if (board && (e.code === 'Escape' || (e.code === 'Tab' && menu.screen === 'skills'))) document.querySelector<HTMLElement>('#menu > header button')?.click(); else if (e.code === 'Tab' && menu.screen === 'play' && !game.down && !manual) ways(); }); addEventListener('keyup', (e) => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
+addEventListener('keydown', (e) => { if (e.repeat) return; keys.add(e.code); taps.add(e.code); if (/^Digit[1-5]$/.test(e.code)) swap = +e.code[5]; if (['Space', 'Tab'].includes(e.code)) e.preventDefault(); const board = menu.screen === 'forge' || menu.screen === 'skills'; if (menu.screen === 'pause' && e.code === 'Escape' && performance.now() - pausedAt > 300) menu.press('resume'); if (board && (e.code === 'Escape' || (e.code === 'Tab' && menu.screen === 'skills'))) document.querySelector<HTMLElement>('#menu > header button')?.click(); else if (e.code === 'Tab' && menu.screen === 'play' && !game.down && !manual) ways(); }); addEventListener('keyup', (e) => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
 canvas.addEventListener('mousedown', (e) => { if (!document.pointerLockElement) { if (menu.screen === 'play') void lock(); return; } keys.add('m' + e.button); taps.add('m' + e.button); }); addEventListener('mouseup', (e) => keys.delete('m' + e.button)); addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('wheel', (e) => { swap = e.deltaY > 0 ? 10 : -10; }, { passive: true });
 addEventListener('mousemove', (e) => { if (!document.pointerLockElement) return; const k = 0.0021 * settings.sense * fov / FOV; yaw += e.movementX * k; pitch += e.movementY * k; });
@@ -45,7 +45,7 @@ const v3 = (o: { x: number; y: number; z: number }) => new THREE.Vector3(o.x, o.
 const menu = new Menu((what) => {
   const [verb, id] = what.split(':'), back = () => { menu.play(); hud.show(true); void lock(); };
   if (verb === 'play') start('story', id); if (verb === 'survival') start('survival'); if (verb === 'intro') { look(id); menu.intro(realm(id)); } if (verb === 'worlds') { look(journey.at); menu.worlds(); } if (verb === 'title') title(); if (verb === 'leave') { save(); title(); }
-  if (verb === 'resume') back(); if (verb === 'tab') ways(); if (verb === 'bench') { look(journey.at); menu.forge(game, 'worlds'); } if (verb === 'ways') { look(journey.at); menu.skills(game, 'worlds'); }
+  if (verb === 'resume') back(); if (verb === 'page') menu.pause(game, id as 'now'); if (verb === 'tab') ways(); if (verb === 'bench') { look(journey.at); menu.forge(game, 'worlds'); } if (verb === 'ways') { look(journey.at); menu.skills(game, 'worlds'); }
   if (verb === 'skills' || verb === 'reskill') { const n = game.events.length, did = verb === 'reskill' ? (game.forget(), true) : game.grow(id); for (const e of game.events.splice(n)) sound.hear(e, game); if (did) stow(); menu.skills(game, playing() ? 'resume' : 'worlds'); }
   if (verb === 'forge') { const n = game.events.length; if (game.forge(id as Tool)) { const now = game.events.splice(n); for (const e of now) sound.hear(e, game); stow(); } menu.forge(game, playing() ? 'resume' : 'worlds'); } if (verb === 'again') { game.story!.again(game); hud.says('', ''); back(); } if (verb === 'wipe') menu.sure(); if (verb === 'forget') { wipe(); title(); } if (verb === 'settings') { FOV = settings.fov; sound.volume(settings.volume); }
 });
@@ -63,7 +63,7 @@ function start(mode: 'story' | 'survival' = 'story', id = 'sunbreak') {
 function look(id: string) { if (game.realm.id !== id || real || game.survival) { fresh('story', id); } props.all(); hud.show(false); }
 function title() { document.exitPointerLock(); fresh('story', journey.at); props.all(); hud.show(false); menu.title(); }
 let downAt = 0, endAt = 0;
-document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && menu.screen === 'play' && !manual) { menu.pause(game); save(); keys.clear(); } });
+let pausedAt = 0; document.addEventListener('pointerlockchange', () => { pausedAt = performance.now(); if (!document.pointerLockElement && menu.screen === 'play' && !manual) { menu.pause(game); hud.show(false); save(); keys.clear(); } });
 
 /** What a guardian learns half way through, said on the screen. */
 const SECOND: Partial<Record<Kind, [string, string]>> = { mortar: ['Mortar curls up', 'He rolls three times. Step aside, then hit him while he is dizzy'], tidewright: ['The lake stands up', 'Every wave has a gap. Run for it'], gardener: ['The Gardener flowers', 'Its seeds come in spirals. Walk between them'], conductor: ['The clock starts', 'Jump over its hands. The trains now come both ways'] };
