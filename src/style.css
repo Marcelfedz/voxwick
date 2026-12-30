@@ -14,6 +14,8 @@ kbd { opacity: .65; margin-right: 6px; }
 #cross i:nth-child(3), #cross i:nth-child(4) { width: 8px; height: 2px; top: -1px; }
 #cross i:nth-child(1) { bottom: var(--gap); } #cross i:nth-child(2) { top: var(--gap); } #cross i:nth-child(3) { right: var(--gap); } #cross i:nth-child(4) { left: var(--gap); }
 #cross b { position: absolute; width: 4px; height: 4px; left: -2px; top: -2px; border-radius: 50%; background: #fff; }
+/* the shotgun draws the circle it covers; gold means close enough */
+#cross.ring i { display: none; } #cross.ring::before { content: ""; position: absolute; inset: calc(var(--gap) * -1); border: 2px solid rgb(255 255 255 / .75); border-radius: 50%; box-shadow: 0 0 0 1px rgb(20 14 40 / .4); } #cross.ring.near::before { border: 4px solid #ffc23d; }
 #mark { position: absolute; left: 50%; top: 50%; opacity: 0; color: #fff; }
 #mark.head { color: #ffd23d; } #mark.kill { color: #ff5a4d; }
 #mark i { position: absolute; width: 26px; height: 3px; left: -13px; top: -1.5px; background: linear-gradient(90deg, currentColor 30%, transparent 30% 70%, currentColor 70%); transform: rotate(45deg); }

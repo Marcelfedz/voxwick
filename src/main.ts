@@ -13,7 +13,7 @@ import { Props } from './render/props.ts';
 import { Hands } from './render/hands.ts';
 import { Picture } from './render/picture.ts';
 import { hue, World } from './render/world.ts';
-import { GUNS } from './sim/arms.ts';
+import { GUNS, ORDER } from './sim/arms.ts';
 import { DT, Game, type Event } from './sim/game.ts';
 import { idle, type Input } from './sim/player.ts';
 import { clock, Menu } from './menu.ts';
@@ -79,7 +79,7 @@ function show(e: Event) {
     case 'spark': fx.spark(e.x, e.y, e.z, e.colour, e.kind); break;
     case 'boom': fx.boom(e.x, e.y, e.z, e.r, e.colour); break;
     case 'broke': fx.broke(e.blocks, e.x, e.y, e.z); break;
-    case 'hit': hud.hit(v3(e), e.dmg, e.head, false); fx.spark(e.x, e.y, e.z, e.head ? 0xffd23d : 0xffffff, 0, 5); break;
+    case 'hit': hud.hit(v3(e), e.dmg, e.head, false, e.foe.id); fx.spark(e.x, e.y, e.z, e.head ? 0xffd23d : 0xffffff, 0, 5); break;
     case 'kill': hud.hit(v3(e.foe), 0, e.head, true); fx.shatter(e.foe.x, e.foe.y, e.foe.z, e.foe.r, e.foe.h, BOSSES.has(e.foe.kind)); fx.light(e.foe.x, e.foe.y + 1, e.foe.z, 0xffd9a0, 12, 0.25); break;
     case 'spawn': fx.ring(e.foe.x, e.foe.y + 0.1, e.foe.z, e.foe.r * 3.5, 0xff3b5c, 0.8); break;
     case 'shoot': foes.get(e.foe.id)?.kicked(); break;
@@ -97,7 +97,7 @@ function show(e: Event) {
     case 'plank': fx.spark(e.x + 0.5, e.y + 1, e.z + 0.5, 0xffd98a, 0, 4); break;
     case 'kindle': fx.ring(p.x, p.y + 0.2, p.z, 13, 0xffb347, 0.9); hud.banner('Hold the light', 'Stay inside the ring', 3); break;
     case 'lit': props.spread(e.n); fx.nova(e.x, e.y + 3, e.z); fx.ring(e.x, e.y + 0.5, e.z, 26, 0xffd98a, 1.2); hud.banner('Beacon lit', `${e.n + 1} of 4`, 3.5); break;
-    case 'learn': hud.banner(`New shape: ${GUNS[e.hand].name}`, GUNS[e.hand].about, 5); break;
+    case 'learn': hud.banner(`${GUNS[e.hand].name}: press ${ORDER.indexOf(e.hand) + 1}`, GUNS[e.hand].about, 5); break;
     case 'prism': fx.boom(p.x, p.y + 1, p.z, 1, 0xb673ff); hud.banner(`Prism ${e.n} of ${game.realm.prisms.length}`, e.n === game.realm.prisms.length ? 'All of them. Somewhere a five-lock chest just clicked' : '', 2.5); break;
     case 'heart': if (e.taken) fx.spark(p.x, p.y + 0.8, p.z, 0xff4a6a, 0, 8); break;
     case 'down': downAt = time; if (game.survival) { const q = game.survival; best.wave = Math.max(best.wave, q.wave); best.score = Math.max(best.score, q.score); keep(); } break;
