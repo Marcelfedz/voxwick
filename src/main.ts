@@ -24,6 +24,8 @@ import { AHEAD, realm, REALMS } from './sim/realms.ts';
 import { SPELLS } from './sim/spells.ts';
 import type { Tool } from './sim/forge.ts';
 import type { Past } from './sim/story.ts';
+import { Feats } from './feats.ts';
+import { hat } from './sim/relics.ts';
 import { TONES } from './sim/plot.ts';
 import { SAYS } from './sim/trials.ts';
 import { Hud } from './ui.ts';
@@ -47,7 +49,7 @@ const v3 = (o: { x: number; y: number; z: number }) => new THREE.Vector3(o.x, o.
 const menu = new Menu((what) => {
   const [verb, id] = what.split(':'), back = () => { menu.play(); hud.show(true); void lock(); };
   if (verb === 'play') start('story', id); if (verb === 'survival') start('survival'); if (verb === 'intro') { look(id); menu.intro(realm(id)); } if (verb === 'worlds') { look(journey.at); menu.worlds(); } if (verb === 'title') title(); if (verb === 'leave') { save(); title(); }
-  if (verb === 'resume') back(); if (verb === 'page') menu.pause(game, id as 'now'); if (verb === 'tab') ways(); if (verb === 'bench') { look(journey.at); menu.forge(game, 'worlds'); } if (verb === 'ways') { look(journey.at); menu.skills(game, 'worlds'); }
+  if (verb === 'resume') back(); if (verb === 'page') menu.pause(game, id as 'now'); if (verb === 'tab') ways(); if (verb === 'feats') { look(journey.at); menu.feats(); } if (verb === 'hat') { game.hat = game.hat === id ? '' : id; stow(); menu.pause(game, 'treasure'); } if (verb === 'bench') { look(journey.at); menu.forge(game, 'worlds'); } if (verb === 'ways') { look(journey.at); menu.skills(game, 'worlds'); }
   if (verb === 'skills' || verb === 'reskill') { const n = game.events.length, did = verb === 'reskill' ? (game.forget(), true) : game.grow(id); for (const e of game.events.splice(n)) sound.hear(e, game); if (did) stow(); menu.skills(game, playing() ? 'resume' : 'worlds'); }
   if (verb === 'forge') { const n = game.events.length; if (game.forge(id as Tool)) { const now = game.events.splice(n); for (const e of now) sound.hear(e, game); stow(); } menu.forge(game, playing() ? 'resume' : 'worlds'); } if (verb === 'again') { game.story!.again(game); hud.says('', ''); back(); } if (verb === 'wipe') menu.sure(); if (verb === 'forget') { wipe(); title(); } if (verb === 'settings') { FOV = settings.fov; sound.volume(settings.volume); }
 });
@@ -64,7 +66,7 @@ function start(mode: 'story' | 'survival' = 'story', id = 'sunbreak') {
 }
 function look(id: string) { if (game.realm.id !== id || real || game.survival) { fresh('story', id); } props.all(); hud.show(false); }
 function title() { document.exitPointerLock(); fresh('story', journey.at); props.all(); hud.show(false); menu.title(); }
-let downAt = 0, endAt = 0;
+const feats = new Feats((f) => { hud.toast(f.name, f.about); sound.feat(); }); let downAt = 0, endAt = 0;
 let pausedAt = 0; document.addEventListener('pointerlockchange', () => { pausedAt = performance.now(); if (!document.pointerLockElement && menu.screen === 'play' && !manual) { menu.pause(game); hud.show(false); save(); keys.clear(); } });
 
 /** What a guardian learns half way through, said on the screen. */
@@ -112,6 +114,10 @@ function show(e: Event) {
     case 'clang': fx.spark(e.x, e.y, e.z, 0xffe0a0, 0, 10); break;
     case 'dig': fx.boom(e.foe.x, e.foe.y + 0.2, e.foe.z, 0.9, 0x8a6a4a); break;
     case 'forge': menu.forge(game, 'resume'); hud.show(false); keys.clear(); if (document.pointerLockElement) document.exitPointerLock(); break;
+    case 'route': { const r = e.route; if (e.what === 'start') hud.banner(r.name, `${r.about}. ${r.gold} seconds for gold`, 3.6); if (e.what === 'flag') { fx.burst(p.x, p.y + 1, p.z, [0x7dffb0, 0xffffff], 26, 1); fx.ring(p.x, p.y + 0.1, p.z, 2.4, 0x7dffb0, 0.4); } if (e.what === 'slip') { yaw = pitch = 0; fx.burst(p.x, p.y + 0.4, p.z, [0xffffff, 0x9fe9ff], 16, 0.8); } break; }
+    case 'finish': fx.burst(e.x, e.y + 1.4, e.z, [0xffd34d, 0xfff6d0, 0xff8fc0, 0x5fe3ff], 80, 1.8); fx.ring(e.x, e.y + 0.2, e.z, 6, 0xffd34d, 0.8); hud.banner(e.gold ? 'Gold!' : e.route.name, `${e.time.toFixed(1)} seconds${e.gold ? '' : `. Gold is ${e.route.gold}`}${e.record && !e.first ? '. Your best yet' : ''}`, 4.5); break;
+    case 'crack': fx.burst(e.x, e.y, e.z, [0xffffff, 0xffd0e0], 8, 0.6); break;
+    case 'hat': hud.banner(hat(e.hat).name, `${hat(e.hat).about}. Change hats in the treasure page`, 5); break;
     case 'chat': props.speaks(e.text.length * 0.04, e.who); break;
     case 'bye': hud.bye(); break;
     case 'errand': fx.burst(p.x, p.y + 1.6, p.z, [0xffd98a, 0xfff6d0], 30, 1.4); if (e.done) hud.banner('The beacon is ready', 'Hold G beside it', 3.4); break;
@@ -135,9 +141,9 @@ function show(e: Event) {
     case 'bloom': fx.burst(e.x, e.y + 0.3, e.z, [0xffa3cb, 0xffe07a, 0x9be84a], 70, 3); break;
   }
 }
-function step(i: Input) { game.step(i); const now = game.events; game.events = []; for (const e of now) { show(e); sound.hear(e, game); } }
+function step(i: Input) { game.step(i); const now = game.events; game.events = []; for (const e of now) { show(e); sound.hear(e, game); if (real || game.survival) feats.hear(e, game); } }
 function draw(dt: number, dyaw = 0, dpitch = 0, paint = true) {
-  time += dt; const p = game.player, a = game.arms, off = ['title', 'worlds', 'intro', 'forge', 'skills'].includes(menu.screen) && !((menu.screen === 'forge' || menu.screen === 'skills') && playing()); world.refresh(); punch *= Math.max(0, 1 - dt * 9); tilt += ((p.slide ? 0.05 : 0) - tilt) * Math.min(1, dt * 9); const s = settings.shake ? fx.shake * fx.shake * 0.09 : 0, fallen = game.down ? Math.min(1, (time - downAt) * 2.2) : 0, gun = GUNS[a.hand];
+  time += dt; const p = game.player, a = game.arms, off = ['title', 'feats', 'worlds', 'intro', 'forge', 'skills'].includes(menu.screen) && !((menu.screen === 'forge' || menu.screen === 'skills') && playing()); world.refresh(); punch *= Math.max(0, 1 - dt * 9); tilt += ((p.slide ? 0.05 : 0) - tilt) * Math.min(1, dt * 9); const s = settings.shake ? fx.shake * fx.shake * 0.09 : 0, fallen = game.down ? Math.min(1, (time - downAt) * 2.2) : 0, gun = GUNS[a.hand];
   if (off) { const t = time * 0.05 + 2.2, i = game.realm.islands[1]; camera.position.set(i.x + Math.sin(t) * 47, i.y + 19 + Math.sin(time * 0.11) * 4, i.z + 4 + Math.cos(t) * 40); camera.lookAt(i.x, i.y - 1, i.z - 2); }
   else if (game.film) shoot(camera, game.film, game, s); else { camera.position.set(p.x, p.y + p.eye - fallen * 1.1, p.z); camera.rotation.set(p.pitch + punch + Math.sin(time * 61) * s, p.yaw + Math.sin(time * 53) * s, tilt + fallen * 0.7 + Math.sin(time * 47) * s); }
   if (game.film && game.film.t > game.film.long - 0.5) fov += (FOV - fov) * Math.min(1, dt * 6); else fov += ((off || game.film ? 55 : game.story?.chat ? 50 : FOV / (1 + (gun.zoom - 1) * a.aim) + (p.dash > 0 ? 12 : p.slide ? 6 : 0)) - fov) * Math.min(1, dt * 16); if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); } camera.updateMatrixWorld(); hands.scene.visible = !off && !game.down && !game.film && !game.story?.chat && !p.heavy;

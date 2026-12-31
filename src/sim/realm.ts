@@ -4,6 +4,7 @@ import type { Kind } from './foe.ts';
 import { AIR, LIGHT, PAD } from './blocks.ts';
 import type { Spell } from './spells.ts';
 import type { Chapter } from './plot.ts';
+import type { Route } from './routes.ts';
 import type { Trial } from './trials.ts';
 import { SY, type Voxels } from './voxels.ts';
 export interface Spot { x: number; y: number; z: number }
@@ -15,7 +16,7 @@ export interface Pad extends Spot { vx: number; vy: number; vz: number }
 /** A line across an island: a train comes along it every so many seconds, after its horn. */
 export interface Rail { zone: number; axis: 'x' | 'z'; lane: number; y: number; dir: 1 | -1; every: number; first: number }
 export interface Line { id: string; who: string; text: string }
-export type Prize = { relic: string } | { spell: Spell } | { heart: number } | { mana: number };
+export type Prize = { relic: string } | { spell: Spell } | { heart: number } | { mana: number } | { hat: string };
 /** A chest: open to whoever finds it, guarded by an ambush, or shut until every prism is found. */
 export interface Chest extends Spot { id: string; name: string; zone: number; lock?: 'ambush' | 'prisms'; prize: Prize }
 /** Someone the Hush turned to grey. Waking them brings a story and sometimes a job. */
@@ -23,7 +24,7 @@ export interface Folk extends Spot { id: string; name: string; zone: number; coa
 export interface Job { id: string; name: string; zone: number; task: string; prize: Prize; done: string; kind: 'gather' | 'light' | 'race' | 'hunt'; /** Things to pick up, lanterns to hit or rings to cross. */ spots: Spot[]; /** Seconds allowed, for lanterns and races. */ time?: number; foe?: { kind: Kind; name: string; grow: number; hp: number }; look?: 'seed' | 'cog' | 'bell' | 'fuse' | 'ticket' }
 export interface Realm {
   id: string; number: number; name: string; place: string; intro: string[]; islands: Island[]; start: Spot & { yaw: number }; bridges: Bridge[]; pads: Pad[]; rails?: Rail[]; /** Where Nell sets up, one for each island but the last, once its beacon is lit. */ forges: Spot[]; prisms: Spot[]; chests: Chest[]; folk: Folk[]; jobs: Job[]; build: () => Voxels;
-  /** Who lives here: one that shoots, one that bites, a heavy one and another. */ cast: [Kind, Kind, Kind, Kind]; /** Who waits on each island: kind, x, z. */ guards: [Kind, number, number][][]; /** Who comes while each beacon is being lit. */ bands: { after: number; who: Partial<Record<Kind, number>> }[][]; /** What this world is about, in one line. */ purpose: string; /** What each island needs before its beacon can burn; the last one has its guardian. */ plot: Chapter[]; /** How each beacon is lit. */ trials: Trial[]; lighting: number[]; /** How far each beacon throws its colour. */ reach: number[];
+  /** Who lives here: one that shoots, one that bites, a heavy one and another. */ cast: [Kind, Kind, Kind, Kind]; /** Who waits on each island: kind, x, z. */ guards: [Kind, number, number][][]; /** Who comes while each beacon is being lit. */ bands: { after: number; who: Partial<Record<Kind, number>> }[][]; /** Lines of stones in the air, for whoever wants them. */ routes: Route[]; /** What this world is about, in one line. */ purpose: string; /** What each island needs before its beacon can burn; the last one has its guardian. */ plot: Chapter[]; /** How each beacon is lit. */ trials: Trial[]; lighting: number[]; /** How far each beacon throws its colour. */ reach: number[];
   /** What each beacon teaches. */ gifts: (Hand | Exclude<Spell, 'ember'> | null)[]; boss: { kind: Kind; name: string; task: string; at: Spot }; /** What the last beacon teaches the wand. */ spell: Spell; lines: Record<string, Line[]>; page: string; /** How much harder than the first world. */ tough: number; harsh: number; /** Falling below this is a fall. */ low: number; next: string;
 }
 export const say = (id: string, text: string, who = 'Bit'): Line => ({ id, who, text });

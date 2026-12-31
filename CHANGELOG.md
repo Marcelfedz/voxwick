@@ -2,6 +2,12 @@
 
 Versions are X.Y.Z: X breaks saves or changes the game, Y adds a feature, Z fixes one.
 
+## 0.20.0
+
+- Eight sky routes, two in each world: stones in the air that break, blink, move or throw you up, with flags to come back to, a clock, a gold time and a treasure at the end. Falling costs nothing. Look for the gate at the rim of the islands.
+- Four new treasures and four hats for Bit.
+- Twenty-four achievements, on the pause and on the map of worlds.
+
 ## 0.19.0
 
 - Every world is about something: bringing a sleeping town back for its feast, freeing forty ships, starting a ship that thinks it is dead, getting a stopped clock past four. Each island has an errand of its own before its beacon can burn: carry the oil, wake the neighbours, climb and light the lighthouse, walk a child home, answer a whale note by note, throw four breakers against the clock.
