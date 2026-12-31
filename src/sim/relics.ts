@@ -17,5 +17,12 @@ export const RELICS: Relic[] = [
   { id: 'cat', name: 'Lucky cat', about: 'They drop half as many coins again', colour: 0xffd34d, take: (m) => { m.luck = 0.5; } },
   { id: 'watch', name: 'Stopped watch', about: 'Your dash slows everyone nearby for a moment', colour: 0x8fd0ff, take: (m) => { m.stop = 1; } },
   { id: 'ticket', name: 'Return ticket', about: 'Falling into the void costs you nothing', colour: 0xff6ad5, take: (m) => { m.ticket = 1; } },
+  { id: 'heels', name: 'Spring heels', about: 'You jump a little higher', colour: 0xff9ac4, take: (m) => { m.spring = 0.12; } },
+  { id: 'breath', name: 'Bottled breath', about: 'Mana comes back a third faster', colour: 0x9fe9ff, take: (m) => { m.mana += 0.33; } },
+  { id: 'bark', name: 'Bark charm', about: 'Everything hurts a tenth less', colour: 0xb58a5a, take: (m) => { m.guard += 0.1; } },
+  { id: 'gears', name: 'Night shift gears', about: 'You reload a third faster', colour: 0xff6ad5, take: (m) => { m.reload += 0.33; } },
 ];
+export interface Hat { id: string; name: string; about: string; colour: number }
+export const HATS: Hat[] = [{ id: 'party', name: 'Party hat', about: 'Bit has never been to a party', colour: 0xffd34d }, { id: 'captain', name: 'Captain\'s cap', about: 'Bit would like to be saluted', colour: 0x5f9be8 }, { id: 'flower', name: 'One flower', about: 'It was hers', colour: 0xff8fc0 }, { id: 'tophat', name: 'Top hat', about: 'For arriving on time', colour: 0xb673ff }];
+export const hat = (id: string) => HATS.find((q) => q.id === id)!;
 export const relic = (id: string) => RELICS.find((r) => r.id === id)!;

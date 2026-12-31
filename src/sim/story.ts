@@ -6,13 +6,14 @@ import { SPELLS, type Spell } from './spells.ts';
 import type { Bolt, Game } from './game.ts';
 import { bridgeBlocks, BRIDGE_BLOCK, type Chest, type Folk, type Job, type Line, type Prize, type Realm, type Spot } from './realm.ts';
 import { ASKS } from './people.ts';
+import { Routes } from './routes.ts';
 import { Plot, type Chat, type Talk } from './plot.ts';
 import { idle, type Input } from './player.ts';
 import { SAYS, Task as Rite, wayOf } from './trials.ts';
 /** How near one has to stay to a beacon that is catching. */
 export const NEAR = 13;
 /** What is kept of a world between visits. */
-export interface Past { /** Steps done of the errand on this island. */ step?: number; zone: number; prisms: number[]; chests: string[]; folk: string[]; jobs: string[]; done: boolean; seconds: number; falls: number; best: number }
+export interface Past { /** Best time on each sky route. */ routes?: Record<string, number>; /** Steps done of the errand on this island. */ step?: number; zone: number; prisms: number[]; chests: string[]; folk: string[]; jobs: string[]; done: boolean; seconds: number; falls: number; best: number }
 export const newPast = (): Past => ({ zone: 0, prisms: [], chests: [], folk: [], jobs: [], done: false, seconds: 0, falls: 0, best: 0 });
 /** A job being done now. */
 export interface Task { job: Job; spots: Spot[]; got: boolean[]; /** When it runs out; 0 without a limit. */ until: number; foe: number }
@@ -26,11 +27,12 @@ export class Story {
   realm: Realm; past: Past; zone = 0; lit = 0; charge = 0; lighting = false; clock = 0; band = 0; entered = -1; lines: { line: Line; until: number }[] = []; building: Spot[] = []; falls = 0; won = false; wonAt = 0; boss = 0; bossDone = false; seconds = 0;
   prisms: Set<number>; chests: Set<string>; woken: Set<string>; jobs: Set<string>; tasks: Task[] = []; near: Offer | null = null; hold = 0; ambush = ''; private told = new Set<string>(); private rail: number[] = []; private half = false; /** The guardian has already made its entrance. */ private met = false; private tight = false;
   /** What it takes to light this beacon, when it is not only waiting. */ rite: Rite | null = null; private aimed: Spot | null = null;
+  routes: Routes;
   /** The errand of this island, and the conversation going on. */ plot: Plot; chat: Chat | null = null; /** People who are not where they fell asleep. */ private moved = new Map<string, Spot>();
   clockAt = 0; /** How much of the guardian is left; a fall gives back only a little. */ left = 1; private gift = 0; spots: { prisms: Spot[]; chests: Chest[]; folk: Folk[] };
-  constructor(r: Realm, past: Past = newPast()) { this.realm = r; this.past = past; this.prisms = new Set(past.prisms); this.chests = new Set(past.chests); this.woken = new Set(past.folk); this.jobs = new Set(past.jobs); this.spots = { prisms: r.prisms, chests: r.chests, folk: r.folk }; this.plot = new Plot(r.plot[past.zone]?.steps ?? [], past.step ?? 0); this.plotOf = past.zone; }
+  constructor(r: Realm, past: Past = newPast()) { this.realm = r; this.past = past; this.prisms = new Set(past.prisms); this.chests = new Set(past.chests); this.woken = new Set(past.folk); this.jobs = new Set(past.jobs); this.spots = { prisms: r.prisms, chests: r.chests, folk: r.folk }; this.plot = new Plot(r.plot[past.zone]?.steps ?? [], past.step ?? 0); this.plotOf = past.zone; this.routes = new Routes(r.routes, past.routes); }
   /** What to keep. */
-  keep(): Past { return { step: this.won ? 0 : this.plot.n, zone: this.won ? 0 : this.zone, prisms: [...this.prisms], chests: [...this.chests], folk: [...this.woken], jobs: [...this.jobs], done: this.past.done || this.won, seconds: this.won ? 0 : this.seconds, falls: this.won ? 0 : this.falls, best: this.won ? Math.min(this.past.best || 1e9, this.seconds) : this.past.best }; }
+  keep(): Past { return { routes: this.routes.best, step: this.won ? 0 : this.plot.n, zone: this.won ? 0 : this.zone, prisms: [...this.prisms], chests: [...this.chests], folk: [...this.woken], jobs: [...this.jobs], done: this.past.done || this.won, seconds: this.won ? 0 : this.seconds, falls: this.won ? 0 : this.falls, best: this.won ? Math.min(this.past.best || 1e9, this.seconds) : this.past.best }; }
   folk(id: string) { return this.realm.folk.find((f) => f.id === id)!; }
   /** Where someone is now. */
   where(id: string): Spot { let q = this.moved.get(id); if (!q) { const f = this.folk(id); q = { x: f.x, y: f.y, z: f.z }; this.moved.set(id, q); } return q; }
@@ -57,7 +59,7 @@ export class Story {
     this.trains(g); this.side(g, dt, use, d);
     if (this.won) return;
     // the next island is not there yet for whoever jumps or glides across: the wind brings them back
-    const next = this.zone < this.last ? r.islands[this.zone + 1] : null; if (next && Math.hypot((p.x - next.x) / next.rx, (p.z - next.z) / next.rz) < 1.1) { const y = g.voxels.floor(b.x, isle.y + 2, b.z + 2.6); Object.assign(p, { x: b.x, y, z: b.z + 2.6, vx: 0, vy: 0, vz: 0, dash: 0, launched: 0, safe: { x: b.x, y, z: b.z + 2.6 } }); this.speak('Bit', ['The wind says no. It wants its beacon first.']); g.say({ t: 'fell' }); }
+    const next = this.zone < this.last ? r.islands[this.zone + 1] : null; if (next && this.routes.on < 0 && Math.hypot((p.x - next.x) / next.rx, (p.z - next.z) / next.rz) < 1.1) { const y = g.voxels.floor(b.x, isle.y + 2, b.z + 2.6); Object.assign(p, { x: b.x, y, z: b.z + 2.6, vx: 0, vy: 0, vz: 0, dash: 0, launched: 0, safe: { x: b.x, y, z: b.z + 2.6 } }); this.speak('Bit', ['The wind says no. It wants its beacon first.']); g.say({ t: 'fell' }); }
     if (this.entered < this.zone && Math.abs(p.z - isle.z) < isle.rz - 1 && Math.abs(p.x - isle.x) < isle.rx) {
       this.entered = this.zone; g.say({ t: 'enter', name: isle.name }); this.tell(this.zone === 0 ? 'start' : last ? 'boss' : `arrive${this.zone}`);
       if (last) { const m = g.spawn(r.boss.kind, r.boss.at.x, r.boss.at.y, r.boss.at.z); m.hp = m.max * this.left; if (this.left < 0.66) m.phase = 1; if (this.left < 0.33) m.phase = 2; m.second = this.left < 0.5; this.boss = m.id; if (!this.met) { this.met = true; m.left = 3.4; if (m.kind === 'mortar') { m.y += 17; m.born -= 9; } g.show('enter', m, 4.6); } this.gift = Math.ceil(this.left * 8) - 1; } else if (this.zone) this.guards(g);
@@ -108,7 +110,7 @@ export class Story {
   converse(g: Game, i: Input): Input {
     const c = this.chat!, f = this.where(c.id), p = g.player, press = i.use || i.fire || i.jump, go = press && !c.held, move = i.mz ? -Math.sign(i.mz) : 0; c.t += 1 / 60; let a = Math.atan2(-(f.x - p.x), -(f.z - p.z)) - p.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); p.yaw += a * 0.14; { const dx = p.x - f.x, dz = p.z - f.z, d = Math.hypot(dx, dz) || 0.01, x = p.x + dx / d * 0.05, z = p.z + dz / d * 0.05; if (d < 2.5 && g.voxels.free(x, p.y, z, p.r, p.h) && g.voxels.floor(x, p.y + 0.2, z) === Math.round(p.y)) { p.x = x; p.z = z; } } p.pitch += (Math.atan2(f.y + 0.78 - p.y - p.eye, Math.hypot(f.x - p.x, f.z - p.z)) - p.pitch) * 0.14;
     if (c.fresh) { c.fresh = false; g.say({ t: 'chat', who: c.name, text: c.pages[c.page] }); } c.held = press || !!move;
-    if (c.picks) { const n = i.swap >= 1 && i.swap <= c.picks.length ? i.swap - 1 : go ? c.cur : -1; if (move && !this.moving) c.cur = (c.cur + move + c.picks.length) % c.picks.length; this.moving = !!move; if (n < 0) return idle(); const q = this.picks(c)[n], f0 = this.folk(c.id); if (q.ask !== undefined) { c.asked.add(q.ask); Object.assign(c, { pages: [c.talk.asks![q.ask][1]], page: 0, picks: null, cur: 0, fresh: true }); return idle(); } if (q.job && !c.told) { Object.assign(c, { pages: f0.says.slice(1), page: 0, picks: null, cur: 0, fresh: true, told: true, job: true }); return idle(); } this.end(g, c, !!q.job); return idle(); }
+    if (c.picks) { const n = i.swap >= 1 && i.swap <= c.picks.length ? i.swap - 1 : go ? c.cur : -1; if (move && !this.moving) c.cur = (c.cur + move + c.picks.length) % c.picks.length; this.moving = !!move; if (n < 0) return idle(); const q = this.picks(c)[n], f0 = this.folk(c.id); if (q.ask !== undefined) { c.asked.add(q.ask); g.say({ t: 'ask' }); Object.assign(c, { pages: [c.talk.asks![q.ask][1]], page: 0, picks: null, cur: 0, fresh: true }); return idle(); } if (q.job && !c.told) { Object.assign(c, { pages: f0.says.slice(1), page: 0, picks: null, cur: 0, fresh: true, told: true, job: true }); return idle(); } this.end(g, c, !!q.job); return idle(); }
     if (go && c.t > 0.25) { if (c.page < c.pages.length - 1) { c.page++; c.fresh = true; } else if (c.job) this.end(g, c, true); else c.picks = this.picks(c).map((q) => q.label); } return idle();
   }
   private end(g: Game, c: Chat, job: boolean) { this.chat = null; this.stale = true; g.arms.held = true; g.say({ t: 'bye' }); if (job) this.accept(g, this.realm.jobs.find((j) => j.id === this.folk(c.id).job)!); if (c.key) this.plot.next(g); else g.say({ t: 'save' }); }
@@ -142,7 +144,7 @@ export class Story {
   }
   /** After a fall: back to the last beacon, with everything on this island as it was. */
   again(g: Game) {
-    this.falls++; this.chat = null; this.plot.again(); this.left = Math.min(1, this.left + 0.12); const n = this.zone; g.foes = []; g.bolts = []; g.quakes = []; g.marks = []; g.sweeps = []; g.trains = []; g.film = null; g.wells = []; g.gardens = []; g.down = false; g.spare = g.mods.revive; this.entered = n - 1; this.lighting = false; this.charge = 0; this.rite = this.aimed = null; this.hold = 0; this.boss = 0; this.half = false; this.tasks = []; this.ambush = ''; this.tight = false; this.stand(g);
+    this.falls++; this.routes.leave(); this.chat = null; this.plot.again(); this.left = Math.min(1, this.left + 0.12); const n = this.zone; g.foes = []; g.bolts = []; g.quakes = []; g.marks = []; g.sweeps = []; g.trains = []; g.film = null; g.wells = []; g.gardens = []; g.down = false; g.spare = g.mods.revive; this.entered = n - 1; this.lighting = false; this.charge = 0; this.rite = this.aimed = null; this.hold = 0; this.boss = 0; this.half = false; this.tasks = []; this.ambush = ''; this.tight = false; this.stand(g);
     for (const w of g.walls) if (g.voxels.get(w.x, w.y, w.z) === SPARK) g.voxels.set(w.x, w.y, w.z, AIR); g.walls = []; if (n === 0) this.told.delete('shoot'); this.lines = []; this.tell('fallen', true); while (this.building.length) this.plank(g, this.building.shift()!);
   }
   private stand(g: Game) { const n = this.zone, at = n ? this.realm.islands[n - 1] : null, s = this.realm.start, p = g.player; Object.assign(p, at ? { x: at.beacon.x + 0.5, y: at.y, z: at.beacon.z + (n === this.last ? 2.6 : -2.2) } : { x: s.x, y: s.y, z: s.z }, { vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, hp: p.max, dash: 0, slide: 0, launched: 0 }); p.y = Math.max(p.y, g.voxels.floor(p.x, p.y + 4, p.z)); p.safe = { x: p.x, y: p.y, z: p.z }; }
