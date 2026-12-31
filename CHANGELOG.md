@@ -2,6 +2,12 @@
 
 Versions are X.Y.Z: X breaks saves or changes the game, Y adds a feature, Z fixes one.
 
+## 0.19.0
+
+- Every world is about something: bringing a sleeping town back for its feast, freeing forty ships, starting a ship that thinks it is dead, getting a stopped clock past four. Each island has an errand of its own before its beacon can burn: carry the oil, wake the neighbours, climb and light the lighthouse, walk a child home, answer a whale note by note, throw four breakers against the clock.
+- People talk. The world waits, you see their face, and you can ask them things. All twenty-four have something to say about what happened, and they tell you what their job is before you take it.
+- Nobody chats with the Hush at their back.
+
 ## 0.18.0
 
 - Level, life and weapons are in the middle of the bottom of the screen. Every weapon has its own box with its picture, what is left in it and its forge level; boxes you have not found yet show a lock.

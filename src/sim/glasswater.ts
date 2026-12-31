@@ -1,6 +1,7 @@
 /** World 2, Glasswater: a landing with a lighthouse, a fleet caught in the ice, the bones of a whale and the frozen eye of the sea. North is -z. */
 import { AIR, BONE, CLOTH, CRYSTAL, GLACIER, HULL, ICE, LAMP, LOG, PATH, PLANK, ROOF, SAIL, SAND, SNOW, STONE, TIMBER, WATER } from './blocks.ts';
 import { hash, house, inland, island, noise, path, plant, post, shrine } from './build.ts';
+import { PLOTS } from './people.ts';
 import { layPads, say, type Island, type Pad, type Realm } from './realm.ts';
 import { Voxels } from './voxels.ts';
 
@@ -85,6 +86,7 @@ export const GLASSWATER: Realm = {
     [{ after: 1, who: { skimmer: 2, corsair: 1 } }, { after: 10, who: { chime: 1, corsair: 3 } }, { after: 20, who: { skimmer: 2, rimewing: 2 } }, { after: 28, who: { drowned: 1, rimewing: 3 } }],
     [{ after: 1, who: { chime: 1, rimewing: 4 } }, { after: 10, who: { skimmer: 3 } }, { after: 19, who: { drowned: 1, chime: 1, corsair: 1 } }, { after: 29, who: { rimewing: 2, skimmer: 2 } }, { after: 36, who: { drowned: 1 } }], [],
   ],
+  purpose: 'Make a frozen sea let go of its ships', plot: PLOTS.glasswater,
   trials: ['sparks', 'walk', 'knots', 'hold'],
   lighting: [22, 36, 42, 6], reach: [33, 52, 40, 340], gifts: ['drum', null, null, null], boss: { kind: 'tidewright', name: 'The Tidewright', task: "Break the Hush behind the Tidewright's lamp", at: { x: 48.5, y: 15, z: 20.5 } }, spell: 'thorn', tough: 1.35, harsh: 1.18, low: 7, next: 'rustroot',
   page: 'Day 40. The sea took a boat today. I asked it to hold its breath, and it did.',

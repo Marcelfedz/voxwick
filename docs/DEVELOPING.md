@@ -10,28 +10,30 @@ Read this before changing anything. The story is in [STORY.md](STORY.md).
 
 A world is one file with a `Realm` in it (`src/sim/realm.ts` says what that needs): `sunbreak.ts` is the first. `story.ts` plays any of them, `realms.ts` lists them, `build.ts` has the tools to make islands, houses and trees, and `src/render/moods.ts` has its light. `tests/world.test.ts` runs on every world: it walks, jumps and flies the pads to prove that everyone and everything can be reached.
 
-`spells.ts` is the wand, `skills.ts` the skill map, `Game.film` the seconds in which only the camera moves (`src/render/film.ts` places it), `Game.trains` whatever crosses the ground in a line, waves included (`src/render/rails.ts`), `trials.ts` the five ways to light a beacon (each `Realm` says which in `trials`), `forge.ts` what coins buy (prices, marks and what the third and fifth change), `relics.ts` the treasure, `src/save.ts` what the browser keeps.
+`spells.ts` is the wand, `skills.ts` the skill map, `Game.film` the seconds in which only the camera moves (`src/render/film.ts` places it), `Game.trains` whatever crosses the ground in a line, waves included (`src/render/rails.ts`), `plot.ts` the errand each island asks for before its beacon can burn (talk, wake, gather, work, carry, lead, tune), `people.ts` everything people say and those errands, `src/render/gear.ts` the valves, chimes and things to carry, `trials.ts` the five ways to light a beacon (each `Realm` says which in `trials`), `forge.ts` what coins buy (prices, marks and what the third and fifth change), `relics.ts` the treasure, `src/save.ts` what the browser keeps.
 
 ## After changing
 
 | Changed | Run |
 |---|---|
 | Rules, enemies, map | `npm test`, then `node tools/runs.ts good 1 4 story glasswater`, `casual 1 6 story glasswater`, and the same with `survival` at the end |
-| Pictures | `node tools/play.mjs` with `--arms`, `--cast`, `--foes=mortar`, `--bosses=rustroot`, `--story=3`, `--side` (people, chests, jobs), `--spells`, `--skills`, `--forge`, `--trials`, `--trains`, `--survival` or `--at=x:y:z:yaw`; `--realm=id` picks the world; `sh tools/sheet.sh s_ 4 480` joins the stills |
+| Pictures | `node tools/play.mjs` with `--arms`, `--cast`, `--foes=mortar`, `--bosses=rustroot`, `--story=3`, `--side` (people, chests, jobs), `--spells`, `--skills`, `--forge`, `--errands`, `--trials`, `--trains`, `--survival` or `--at=x:y:z:yaw`; `--realm=id` picks the world; `sh tools/sheet.sh s_ 4 480` joins the stills |
 | Screens, keys | `node tools/play.mjs --screens` |
 | Sound | `node tools/play.mjs --sound` |
 | Speed | `node tools/play.mjs --cost`; on a busy machine compare two builds in the same minute with `tools/compare.mjs` |
 
 `sh tools/commit.sh "title" "body"` checks types and tests, looks for private data and commits.
 
-## Difficulty now (bots, 0.17.0)
+## Difficulty now (bots, 0.19.0)
+
+They run the errands but do not read; heights they cannot climb are given to them after nine seconds (`Bot.lifts`).
 
 | | Good | Casual |
 |---|---|---|
-| Sunbreak | 124 s, no falls | 269 s, 3 falls |
-| Glasswater | 184 s, no falls | 325 s, 2.5 falls |
-| Rustroot | 221 s, no falls | 251 s, no falls |
-| Neon Hollow | 209 s, 0.5 falls | 241 s, 1 fall |
+| Sunbreak | 322 s, no falls | 629 s, 0.3 falls |
+| Glasswater | 285 s, no falls | 403 s, 1.5 falls |
+| Rustroot | 470 s, 0.5 falls | 583 s, 1.3 falls |
+| Neon Hollow | 404 s, no falls | 461 s, 1.8 falls |
 | Survival (0.13.0) | wave 13 | wave 4 |
 
 ## Learnt the hard way

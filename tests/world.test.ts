@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { AIR, CORE, STONE } from '../src/sim/blocks.ts';
 import { idle, newPlayer, walk, type Input, type Moved } from '../src/sim/player.ts';
 import { BRIDGE_BLOCK, bridgeBlocks, type Realm, type Spot } from '../src/sim/realm.ts';
+import { ASKS } from '../src/sim/people.ts';
 import { REALMS } from '../src/sim/realms.ts';
 import { Voxels } from '../src/sim/voxels.ts';
 
@@ -43,6 +44,13 @@ for (const r of REALMS) {
     for (const c of r.chests) { if (!v.free(c.x, c.y, c.z, 0.3, 0.8) || v.floor(c.x, c.y + 0.5, c.z) !== c.y) wrong.push(`chest ${c.id}: floor ${v.floor(c.x, c.y + 0.5, c.z)}`); if (!can(c)) wrong.push(`chest ${c.id} is out of reach`); }
     r.prisms.forEach((p, i) => { if (!v.free(p.x, p.y - 0.3, p.z, 0.2, 0.6)) wrong.push(`prism ${i} is inside something: floor ${v.floor(p.x, 47, p.z)}`); if (!can(p)) wrong.push(`prism ${i} is out of reach`); });
     for (const j of r.jobs) j.spots.forEach((q, i) => { const y = q.y || v.floor(q.x, 47, q.z); if (!v.free(q.x, y + 0.2, q.z, 0.2, 0.5)) wrong.push(`${j.id} ${i} is inside something`); if (j.kind !== 'light' && !can({ x: q.x, y, z: q.z })) wrong.push(`${j.id} ${i} is out of reach at ${q.x},${y},${q.z}`); }); assert.deepEqual(wrong, []);
+  });
+  test(`${r.name}: every errand can be done on its own island`, () => {
+    const v = r.build(); for (const b of r.bridges) for (const q of bridgeBlocks(b)) if (!v.solid(q.x, q.y, q.z)) v.set(q.x, q.y, q.z, BRIDGE_BLOCK); const walks = reach(v, r, r.start, 1, false), can = reach(v, r, r.start, 3), wrong: string[] = []; assert.equal(r.plot.length, r.islands.length - 1); assert.ok(r.purpose);
+    r.plot.forEach((c, n) => { const i = r.islands[n]; assert.ok(c.steps.length >= 2 && c.steps.length <= 5, c.name); c.steps.forEach((s, k) => { const at = `${c.name} ${k}`;
+      for (const w of s.do === 'wake' ? s.who : 'who' in s ? [s.who as string] : []) { const f = r.folk.find((q) => q.id === w); if (!f) wrong.push(`${at}: nobody is ${w}`); else if (f.zone !== n) wrong.push(`${at}: ${w} is on another island`); }
+      const spots = s.do === 'carry' ? [s.from, s.to] : s.do === 'lead' ? [s.to] : 'spots' in s ? s.spots : [], low = s.do === 'carry' || s.do === 'lead'; spots.forEach((q, j) => { const y = v.floor(q.x, q.y + 0.6, q.z); if (y !== q.y || !v.free(q.x, q.y, q.z, 0.34, 1.75)) wrong.push(`${at} spot ${j} (${q.x},${q.y},${q.z}): floor ${y}, sky ${v.floor(q.x, 47, q.z)}`); if (!(low ? walks : can)(q, low ? 0 : 1)) wrong.push(`${at} spot ${j} (${q.x},${q.y},${q.z}) is out of reach`); if (Math.hypot((q.x - i.x) / i.rx, (q.z - i.z) / i.rz) > 1.02) wrong.push(`${at} spot ${j} is off the island`); if (s.do === 'work') for (const o of [...r.chests, ...r.folk, ...r.forges]) if (Math.hypot(o.x - q.x, o.y - q.y, o.z - q.z) < 2.4) wrong.push(`${at} spot ${j} is on top of ${'id' in o ? o.id : 'the forge'}`); });
+    }); }); for (const f of r.folk) assert.ok(ASKS[f.id]?.length, f.id); assert.deepEqual(wrong, []);
   });
   test(`${r.name}: the islands are apart until the bridges appear`, () => { const v = r.build(), a = reach(v, r, r.start, 3); r.islands.forEach((i, n) => { if (n) assert.ok(!a({ x: i.beacon.x + 2, y: i.y, z: i.beacon.z }), i.name); }); });
   test(`${r.name}: every id is used once and every job has someone who asks`, () => { const all = [...r.chests, ...r.folk, ...r.jobs].map((q) => q.id); assert.equal(new Set(all).size, all.length); for (const j of r.jobs) assert.ok(r.folk.some((f) => f.job === j.id), j.id); for (const k of ['start', 'shoot', 'beacon', 'lighting', 'boss', 'half', 'free', 'end', 'fallen', ...r.islands.slice(1, -1).flatMap((_, i) => [`arrive${i + 1}`, `lit${i}`])]) assert.ok(r.lines[k], k); });

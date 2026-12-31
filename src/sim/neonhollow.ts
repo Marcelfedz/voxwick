@@ -1,6 +1,7 @@
 /** World 4, Neon Hollow: a city that hangs from the roof of a cavern. A stop at the end of the line, a night market among houses that stand on their roofs, a switchyard and the great station. Trains cross it all. North is -z. */
 import { AIR, CLOTH, CORE, GIRDER, LAMP, METAL, NEON, PANEL, PLANK, RAIL, ROOF, RUST, SAND, SHRINE, STREET, TIMBER, TOWER } from './blocks.ts';
 import { hash, plant, shrine, corner, frame, post } from './build.ts';
+import { PLOTS } from './people.ts';
 import { layPads, say, type Island, type Pad, type Rail, type Realm } from './realm.ts';
 import { SX, Voxels } from './voxels.ts';
 
@@ -78,7 +79,7 @@ export const NEONHOLLOW: Realm = {
     { id: 'vesna', name: 'Vesna', zone: 2, x: 43.5, y: 18, z: 64.5, yaw: -1, coat: 0x37b596, hair: 0xb8468f, says: ['The lamplighter sat right there. She had no lantern with her. She kept reaching for it.', 'She told him nobody is late if the clock never moves. He cried. She held his hand till he stopped.', 'She was kind. That is what frightens me.'], after: 'Is that hers? ...Hello, little one. She missed you, if it helps.' },
   ],
   jobs: [
-    { id: 'signals', name: 'Before somebody crosses', zone: 0, kind: 'light', time: 45, task: 'Light the signals with the wand', prize: { mana: 20 }, done: 'Four green lights. The trains still will not stop for you. Now you know when.', spots: [{ x: 40.5, y: 14, z: 173.5 }, { x: 57.5, y: 14, z: 168.5 }, { x: 37.5, y: 14, z: 161.5 }, { x: 61.5, y: 14, z: 165.5 }] },
+    { id: 'signals', name: 'Green lights', zone: 0, kind: 'light', time: 45, task: 'Light the signals with the wand', prize: { mana: 20 }, done: 'Four green lights. The trains still will not stop for you. Now you know when.', spots: [{ x: 40.5, y: 14, z: 173.5 }, { x: 57.5, y: 14, z: 168.5 }, { x: 37.5, y: 14, z: 161.5 }, { x: 61.5, y: 14, z: 165.5 }] },
     { id: 'nine', name: 'The Nine Fifteen', zone: 1, kind: 'hunt', task: 'Stop the Nine Fifteen', prize: { relic: 'cat' }, done: 'It is the first time it has ever been late.', spots: [{ x: 60.5, y: 14, z: 115.5 }], foe: { kind: 'borer', name: 'The Nine Fifteen', grow: 1.55, hp: 620 } },
     { id: 'roofs', name: 'The best street in town', zone: 1, kind: 'race', time: 32, task: 'Through the rings', prize: { relic: 'watch' }, done: 'Pim timed you with this, and says it stopped out of respect. You can have it.', spots: [{ x: 60.5, y: 15.3, z: 125 }, { x: 64.5, y: 15.3, z: 130.5 }, { x: 72.5, y: 24.3, z: 131.5 }, { x: 74.5, y: 24.3, z: 109.5 }, { x: 66.5, y: 15.3, z: 110.5 }, { x: 52.5, y: 15.3, z: 110.5 }] },
     { id: 'tickets', name: 'They count everything', zone: 2, kind: 'gather', look: 'ticket', task: 'Find the tickets', prize: { relic: 'ticket' }, done: 'A return ticket. It does not say where to. It says "always".', spots: [{ x: 33.5, y: 23, z: 74.5 }, { x: 66.5, y: 18, z: 65.5 }, { x: 28.5, y: 18, z: 84.5 }, { x: 57.5, y: 26, z: 65 }] },
@@ -93,6 +94,7 @@ export const NEONHOLLOW: Realm = {
     [{ after: 1, who: { collector: 2, skitter: 2 } }, { after: 10, who: { lull: 2, skitter: 2 } }, { after: 20, who: { borer: 1, collector: 1 } }, { after: 28, who: { skitter: 4, lull: 1 } }],
     [{ after: 1, who: { skitter: 4, lull: 1 } }, { after: 10, who: { collector: 3 } }, { after: 19, who: { borer: 1, lull: 2 } }, { after: 29, who: { skitter: 3, collector: 2 } }, { after: 36, who: { borer: 1, skitter: 2 } }], [],
   ],
+  purpose: 'Get a stopped clock past four', plot: PLOTS.neonhollow,
   trials: ['walk', { foe: 'borer', name: 'The Night Shift', grow: 1.35, hp: 560 }, 'sparks', 'hold'],
   lighting: [24, 38, 44, 6], reach: [33, 52, 40, 340], gifts: ['heft', null, null, null], boss: { kind: 'conductor', name: 'The Conductor', task: 'Break the clock in his chest', at: { x: 48.5, y: 18, z: 24.5 } }, spell: 'heft', tough: 2.15, harsh: 2.2, low: -8, next: 'longlibrary',
   page: 'Day 203. He was so afraid of being late. I told him nobody is late if the clock stops. He thanked me. There is nobody left to ask me if it hurts.',

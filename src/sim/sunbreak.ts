@@ -1,6 +1,7 @@
 /** World 1, Sunbreak: garden, market, foundry and the golem's court, each on its own floating island. North is -z. */
 import { CLOTH, CRYSTAL, DIRT, GRASS, LAMP, LAVA, METAL, PANEL, PATH, PLANK, ROOF, RUST, SAND, STONE } from './blocks.ts';
 import { hash, house, inland, island, noise, path, plant, post, shrine, stall } from './build.ts';
+import { PLOTS } from './people.ts';
 import { layPads, say, type Island, type Pad, type Realm } from './realm.ts';
 import { Voxels } from './voxels.ts';
 
@@ -75,7 +76,7 @@ export const SUNBREAK: Realm = {
     { id: 'till', name: 'The nib that ate the till', zone: 1, kind: 'hunt', task: 'Catch the Grand Nib', prize: { relic: 'mitt' }, done: 'It burped up forty coins and a spoon. Oona says keep the mitt.', spots: [{ x: 70.5, y: 14, z: 122.5 }], foe: { kind: 'nib', name: 'The Grand Nib', grow: 2.6, hp: 260 } },
     { id: 'lanterns', name: 'Four cold lanterns', zone: 1, kind: 'light', time: 45, task: 'Light the lanterns with the wand', prize: { spell: 'volt' }, done: 'The storm heard! The wand learned Volt.', spots: [{ x: 36.5, y: 0, z: 129.5 }, { x: 60.5, y: 0, z: 130.5 }, { x: 60.5, y: 0, z: 102.5 }, { x: 36.5, y: 0, z: 102.5 }] },
     { id: 'post', name: 'Faster than the post', zone: 1, kind: 'race', time: 34, task: 'Through the rings', prize: { relic: 'bell' }, done: 'You beat the post! Pia pretends not to mind.', spots: [{ x: 48.5, y: 15.3, z: 129.5 }, { x: 56.5, y: 15.3, z: 120.5 }, { x: 70.5, y: 15.3, z: 120.5 }, { x: 70.5, y: 15.3, z: 108.5 }, { x: 55.5, y: 15.3, z: 109.5 }, { x: 40.5, y: 15.3, z: 109.5 }, { x: 30.5, y: 15.3, z: 109.5 }, { x: 30.5, y: 15.3, z: 120.5 }, { x: 42.5, y: 15.3, z: 120.5 }, { x: 48.5, y: 15.3, z: 133.5 }] },
-    { id: 'cogs', name: 'An engine with no cogs', zone: 2, kind: 'gather', look: 'cog', task: 'Find the cogs', prize: { relic: 'heartwork' }, done: 'Three cogs, and Bram has already used them all on you.', spots: [{ x: 64.5, y: 25, z: 71.5 }, { x: 36.5, y: 25, z: 71.5 }, { x: 57.5, y: 18, z: 84.5 }] },
+    { id: 'cogs', name: 'Three lost cogs', zone: 2, kind: 'gather', look: 'cog', task: 'Find the cogs', prize: { relic: 'heartwork' }, done: 'Three cogs, and Bram has already used them all on you.', spots: [{ x: 64.5, y: 25, z: 71.5 }, { x: 36.5, y: 25, z: 71.5 }, { x: 57.5, y: 18, z: 84.5 }] },
   ],
   cast: ['husk', 'nib', 'brute', 'seer'],
   guards: [
@@ -88,6 +89,7 @@ export const SUNBREAK: Realm = {
     [{ after: 1, who: { husk: 2, nib: 2 } }, { after: 9, who: { brute: 1, nib: 2 } }, { after: 18, who: { seer: 2, husk: 1 } }, { after: 26, who: { nib: 4, husk: 1 } }],
     [{ after: 1, who: { husk: 3 } }, { after: 9, who: { nib: 4, seer: 1 } }, { after: 18, who: { brute: 1, husk: 2 } }, { after: 28, who: { seer: 2, nib: 3 } }, { after: 35, who: { brute: 1 } }], [],
   ],
+  purpose: 'Bring a sleeping town back for the feast of lamps', plot: PLOTS.sunbreak,
   trials: ['hold', 'knots', { foe: 'brute', name: 'The Lamp Eater', grow: 1.35, hp: 560 }, 'hold'],
   lighting: [20, 34, 42, 6], reach: [33, 52, 40, 340], gifts: ['rattle', 'longlight', null, null], boss: { kind: 'mortar', name: 'Mortar', task: "Break the Hush in Mortar's heart", at: { x: 48.5, y: 18, z: 22.5 } }, spell: 'rime', tough: 1, harsh: 1, low: -8, next: 'glasswater',
   page: 'Day 1. I will keep them safe. I will keep them still.',

@@ -1,6 +1,7 @@
 /** World 3, Rustroot: the crater of a star freighter, the trees that grew from its cargo, its hold, and the greenhouse where someone still tends it. North is -z. */
 import { ACID, AIR, GIRDER, LAMP, METAL, MOSS, MUSH, PANEL, PATH, PLANK, ROOT, RUST, STONE } from './blocks.ts';
 import { hash, inland, island, noise, path, plant, shrine } from './build.ts';
+import { PLOTS } from './people.ts';
 import { layPads, say, type Island, type Pad, type Realm } from './realm.ts';
 import { Voxels } from './voxels.ts';
 
@@ -66,10 +67,10 @@ export const RUSTROOT: Realm = {
     { id: 'wren', name: 'Wren', zone: 2, x: 43.5, y: 18, z: 63.5, yaw: -1, coat: 0x6d4bb0, hair: 0x9a6a4a, says: ['A lamplighter came aboard before the grey. Tired eyes. Lovely manners.', 'She had a lantern that talked. Little thing, scared of the dark. She left without it.', '...It sounded just like yours.'], after: 'Ask it. When you are both ready.' },
   ],
   jobs: [
-    { id: 'engines', name: 'The ship thinks it is dead', zone: 0, kind: 'light', time: 45, task: 'Light the pilot lights with the wand', prize: { mana: 20 }, done: 'Somewhere below us, something enormous said good morning.', spots: [{ x: 56.5, y: 0, z: 164.5 }, { x: 40.5, y: 0, z: 178.5 }, { x: 41.5, y: 0, z: 161.5 }, { x: 54.5, y: 0, z: 177.5 }] },
+    { id: 'engines', name: 'Four pilot lights', zone: 0, kind: 'light', time: 45, task: 'Light the pilot lights with the wand', prize: { mana: 20 }, done: 'Somewhere below us, something enormous said good morning.', spots: [{ x: 56.5, y: 0, z: 164.5 }, { x: 40.5, y: 0, z: 178.5 }, { x: 41.5, y: 0, z: 161.5 }, { x: 54.5, y: 0, z: 177.5 }] },
     { id: 'mouth', name: 'Big Mouth', zone: 1, kind: 'hunt', task: 'Pull up Big Mouth', prize: { relic: 'sap' }, done: 'One boot. Tamsin says the notes were better for it.', spots: [{ x: 62.5, y: 14, z: 108.5 }], foe: { kind: 'pod', name: 'Big Mouth', grow: 2.2, hp: 520 } },
     { id: 'swing', name: 'Before breakfast', zone: 1, kind: 'race', time: 40, task: 'Through the rings', prize: { relic: 'crown' }, done: 'Rolo made you a crown. It has thorns. He says that is the point.', spots: [{ x: 44.5, y: 15.3, z: 129.5 }, { x: 33.5, y: 15.3, z: 122.5 }, { x: 33.5, y: 22.3, z: 126.5 }, { x: 48.5, y: 20.3, z: 126.5 }, { x: 63.5, y: 22.3, z: 126.5 }, { x: 68.5, y: 22.3, z: 116.5 }, { x: 63.5, y: 22.3, z: 106.5 }, { x: 48.5, y: 20.3, z: 106.5 }, { x: 48.5, y: 15.3, z: 116.5 }] },
-    { id: 'fuses', name: 'Is anyone there', zone: 2, kind: 'gather', look: 'fuse', task: 'Find the fuses', prize: { relic: 'blackbox' }, done: 'The recorder is open. It has only ever asked one question.', spots: [{ x: 35.5, y: 25, z: 77.5 }, { x: 61.5, y: 25, z: 66.5 }, { x: 26.5, y: 18, z: 77.5 }, { x: 39.5, y: 18, z: 79.5 }] },
+    { id: 'fuses', name: 'Four lost fuses', zone: 2, kind: 'gather', look: 'fuse', task: 'Find the fuses', prize: { relic: 'blackbox' }, done: 'The recorder is open. It has only ever asked one question.', spots: [{ x: 35.5, y: 25, z: 77.5 }, { x: 61.5, y: 25, z: 66.5 }, { x: 26.5, y: 18, z: 77.5 }, { x: 39.5, y: 18, z: 79.5 }] },
   ],
   cast: ['trooper', 'digger', 'warden', 'sapper'],
   guards: [
@@ -81,6 +82,7 @@ export const RUSTROOT: Realm = {
     [{ after: 1, who: { hopper: 2, trooper: 1 } }, { after: 10, who: { pod: 2, trooper: 1 } }, { after: 20, who: { sapper: 2, trooper: 1 } }, { after: 28, who: { warden: 1, hopper: 2 } }],
     [{ after: 1, who: { pod: 2, digger: 3 } }, { after: 10, who: { hopper: 3 } }, { after: 19, who: { warden: 1, trooper: 1, sapper: 1 } }, { after: 29, who: { hopper: 2, pod: 2 } }, { after: 36, who: { warden: 1, digger: 2 } }], [],
   ],
+  purpose: 'Start a ship that thinks it is dead', plot: PLOTS.rustroot,
   trials: [{ foe: 'hopper', name: 'The Swallower', grow: 2, hp: 420 }, 'sparks', 'hold', 'hold'],
   lighting: [24, 38, 44, 6], reach: [33, 52, 40, 340], gifts: [null, null, null, null], boss: { kind: 'gardener', name: 'The Gardener', task: 'Break the bulbs, then the heart', at: { x: 48.5, y: 18, z: 26.5 } }, spell: 'volt', tough: 1.7, harsh: 1.52, low: -8, next: 'neonhollow',
   page: 'Day 112. The lantern asked me if it hurts them. I said no. It has stopped asking. I think I will leave it here, where it is warm.',
