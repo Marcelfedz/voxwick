@@ -36,6 +36,10 @@ They run the errands but do not read; heights they cannot climb are given to the
 | Neon Hollow | 299 s, 0.3 falls | 345 s, 0.8 falls |
 | Survival (0.21.0, good only) | wave 13 | wave 4 |
 
+## Languages
+
+The game is written in English. `src/lang.ts` turns every text into Spanish on its way to the screen: `src/es.ts` has them one by one, and `RULES` the ones with something inside that changes. After adding any text, `tests/lang.test.ts` says what has no Spanish; for menus, look at `__vox.missing` in the browser after opening them.
+
 ## Laying out a sky route
 
 `SHOW=1 node --test tests/routes.test.ts` plays every jump about a hundred ways with the real movement and prints how many work. A route is as hard as its least forgiving jump; gold is about twice the quickest run it finds.
@@ -44,6 +48,7 @@ They run the errands but do not read; heights they cannot climb are given to the
 
 - Whatever calls enemies when a key is pressed must do it once: picking a thing up and putting it down again was an endless source of them.
 - `sculpt(list, round, 1)` for what is repeated: three cuts on every edge doubled the triangles of a world.
+- What a job asks for must be seen from where it is given: Tobias's lanterns were on roofs that hid them from three places in four, and the pistol failed on them without a word.
 - A page under test keeps the mouse locked: release it before clicking on a menu.
 
 - One bad number in a shader blanks the whole picture through the glow: keep powers of negative numbers out, texture coordinates included.

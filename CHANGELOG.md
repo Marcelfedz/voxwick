@@ -2,6 +2,12 @@
 
 Versions are X.Y.Z: X breaks saves or changes the game, Y adds a feature, Z fixes one.
 
+## 0.22.0
+
+- English and Spanish. The game asks the first time, and the language can be changed on the title and in the settings: menus, conversations, errands, skills, treasure and achievements.
+- Tobias's four lanterns stand on the stalls round the fountain, where they can be seen, with a light over each one still cold. He says clearly what he wants, the answer is "yes" or "not now", and hitting them with a gun tells you why nothing happens.
+- Fixed: the controls covered the title on a laptop screen; survival showed a line of the story.
+
 ## 0.21.0
 
 - The islands are lived in: barrels, crates, flower pots, snowmen, vending machines and flowers, all breakable; bunting and lamps across the streets, water, lava and acid pouring over the edges, birds, chimney smoke, an airship, jellyfish, traffic over the city.

@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { ES } from '../src/es.ts';
+import { missing, speak, tr } from '../src/lang.ts';
+import { GUNS } from '../src/sim/arms.ts';
+import { SORTS } from '../src/sim/foe.ts';
+import { TRAITS } from '../src/sim/forge.ts';
+import { Game } from '../src/sim/game.ts';
+import { ASKS } from '../src/sim/people.ts';
+import { AHEAD, REALMS } from '../src/sim/realms.ts';
+import { HATS, RELICS } from '../src/sim/relics.ts';
+import { SKILLS, WAYS } from '../src/sim/skills.ts';
+import { SPELLS } from '../src/sim/spells.ts';
+import { SAYS } from '../src/sim/trials.ts';
+/** Every text inside something: all strings under keys that are meant to be read. */
+const READ = new Set(['name', 'place', 'intro', 'purpose', 'page', 'task', 'says', 'after', 'done', 'text', 'who', 'about', 'big', 'bit', 'label', 'asks', 'title', 'how', 'line', 'three', 'five']);
+const texts = (o: unknown, key = '', out: string[] = []): string[] => { if (typeof o === 'string') { if (READ.has(key)) out.push(o); } else if (Array.isArray(o)) o.forEach((q) => texts(q, key, out)); else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) if (typeof v !== 'function' && !(k === 'who' && ('do' in o))) texts(v, k, out); return out; };
+const all = (l: string[]) => { missing.clear(); speak('es'); for (const s of l) tr(s); speak('en'); return [...missing]; };
+test('every text of the worlds, the people and the things has its Spanish', () => { const l = texts([REALMS, SPELLS, GUNS, SORTS, SAYS, TRAITS, RELICS, HATS, WAYS]); Object.values(ASKS).flat(2).forEach((s) => l.push(s)); AHEAD.flat().forEach((s) => l.push(s)); for (const s of SKILLS) { l.push(s.name); for (let n = 1; n <= s.most; n++) l.push(s.says(n)); } assert.ok(l.length > 900, String(l.length)); assert.deepEqual(all(l), []); });
+test('achievements and what Nell says have theirs too', () => { const l: string[] = []; for (const m of readFileSync('src/feats.ts', 'utf8').matchAll(/name: '((?:[^'\\]|\\.)*)', about: '((?:[^'\\]|\\.)*)'/g)) l.push(m[1], m[2]); assert.ok(l.length === 48); assert.deepEqual(all(l), []); });
+test('what the story asks for can be read in Spanish at every step', () => { const l: string[] = []; for (const r of REALMS) { const g = new Game('story', r.id), s = g.story!; g.hurt = () => {}; r.plot.forEach((c, z) => { s.zone = z; s.entered = z - 1; l.push(s.task); s.entered = z; s.ready(); for (let n = 0; n <= c.steps.length; n++) { s.plot.n = n; s.plot.again(); g.foes = []; s.step(g, 1 / 60, false); l.push(s.task, s.chapter); const o = s.plot.offer(g); if (o) l.push(`Hold to ${o.label}`); } }); for (const f of r.folk) l.push(`Hold to talk to ${f.name}`); } assert.deepEqual(all(l.filter(Boolean)), []); });
+test('English stays as it was, and Spanish keeps the numbers', () => { speak('en'); assert.equal(tr('Light the beacon'), 'Light the beacon'); speak('es'); assert.equal(tr('Throw all four breakers: 2 of 4, 31 s'), 'Baja los cuatro interruptores: 2 de 4, 31 s'); assert.equal(tr('Cross to The Market'), 'Cruza hasta el Mercado'); assert.equal(tr(' 12 '), ' 12 '); speak('en'); for (const [a, b] of Object.entries(ES)) assert.equal(a.match(/\d+/g)?.join() ?? '', (b.match(/\d+/g)?.join() ?? ''), a); });
