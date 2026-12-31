@@ -11,6 +11,7 @@ import { realm } from './realms.ts';
 import { relic, type Relic } from './relics.ts';
 import { BOOK, SPELLS, type Spell } from './spells.ts';
 import { Story, type Past } from './story.ts';
+import type { Look } from './plot.ts';
 import type { Way } from './trials.ts';
 import { Survival } from './survival.ts';
 import type { Broken, Voxels } from './voxels.ts';
@@ -28,7 +29,7 @@ export type Event = Moved | { t: 'fire'; hand: Hand } | { t: 'fireball' } | { t:
   | { t: 'spark'; x: number; y: number; z: number; colour: number; kind: number } | { t: 'boom'; x: number; y: number; z: number; r: number; colour: number } | { t: 'broke'; blocks: Broken[]; x: number; y: number; z: number }
   | { t: 'hit'; foe: Foe; dmg: number; head: boolean; x: number; y: number; z: number } | { t: 'kill'; foe: Foe; head: boolean } | { t: 'hurt'; dmg: number; x: number; z: number } | { t: 'down' } | { t: 'wall'; x: number; y: number; z: number } | { t: 'wallgone' } | { t: 'nova' } | { t: 'novaready' } | { t: 'warn'; foe: Foe } | { t: 'shoot'; foe: Foe } | { t: 'bite'; foe: Foe } | { t: 'quake'; x: number; y: number; z: number; r: number } | { t: 'spawn'; foe: Foe }
   | { t: 'line'; line: Line } | { t: 'hush' } | { t: 'plank'; x: number; y: number; z: number } | { t: 'prism'; n: number } | { t: 'enter'; name: string } | { t: 'kindle'; way: Way } | { t: 'caught'; x: number; y: number; z: number } | { t: 'lit'; n: number; x: number; y: number; z: number } | { t: 'won' } | { t: 'learn'; hand: Hand } | { t: 'heart'; taken: boolean } | { t: 'level'; n: number } | { t: 'took'; skill: Skill } | { t: 'wave'; n: number } | { t: 'cleared'; n: number }
-  | { t: 'wake'; x: number; y: number; z: number; name: string } | { t: 'job'; job: Job } | { t: 'item'; job: Job; n: number; of: number; x: number; y: number; z: number } | { t: 'late'; job: Job } | { t: 'done'; job: Job } | { t: 'chest'; x: number; y: number; z: number; name: string; prize: Prize } | { t: 'ambush'; name: string } | { t: 'treasure'; relic: Relic } | { t: 'study'; spell: Spell } | { t: 'more'; what: 'heart' | 'mana'; n: number } | { t: 'save' } | { t: 'revive' }
+  | { t: 'errand'; done: boolean } | { t: 'did'; look: Look; x: number; y: number; z: number } | { t: 'slip' } | { t: 'lift' } | { t: 'note'; k: number; by: 'isle' | 'you' | 'bad'; x: number; y: number; z: number } | { t: 'chat'; who: string; text: string } | { t: 'bye' } | { t: 'wake'; x: number; y: number; z: number; name: string } | { t: 'job'; job: Job } | { t: 'item'; job: Job; n: number; of: number; x: number; y: number; z: number } | { t: 'late'; job: Job } | { t: 'done'; job: Job } | { t: 'chest'; x: number; y: number; z: number; name: string; prize: Prize } | { t: 'ambush'; name: string } | { t: 'treasure'; relic: Relic } | { t: 'study'; spell: Spell } | { t: 'more'; what: 'heart' | 'mana'; n: number } | { t: 'save' } | { t: 'revive' }
   | { t: 'coin'; n: number } | { t: 'clang'; x: number; y: number; z: number } | { t: 'dig'; foe: Foe } | { t: 'forge' } | { t: 'forged'; tool: Tool; mk: number } | { t: 'spell'; spell: Spell } | { t: 'zap'; x: number; y: number; z: number; tx: number; ty: number; tz: number } | { t: 'freeze'; foe: Foe } | { t: 'bloom'; x: number; y: number; z: number } | { t: 'well'; x: number; y: number; z: number } | { t: 'horn'; x: number; z: number; look: 'train' | 'wave' } | { t: 'film'; kind: Film['kind']; foe: Foe } | { t: 'cut' } | { t: 'mark'; x: number; y: number; z: number; r: number };
 /** A heart left by a foe; it flies to Wick from close by. */
 export interface Heart { x: number; y: number; z: number; vy: number; until: number }
@@ -102,7 +103,7 @@ export class Game {
   quake(x: number, y: number, z: number, most: number, dmg: number) { this.quakes.push({ x, y, z, r: 0.5, most, dmg: dmg * this.harsh, hit: false }); this.say({ t: 'quake', x, y, z, r: most }); }
 
   step(i: Input) {
-    if (this.down) return; this.time += DT; const p = this.player; if (this.film) i = this.roll(i);
+    if (this.down) return; if (this.story?.chat) { this.story.converse(this, i); return; } this.time += DT; const p = this.player; if (this.film) i = this.roll(i); p.heavy = !!this.story?.plot.held; if (p.heavy) i = { ...i, fire: false, alt: false, dash: false, slide: false, swap: 0, wall: false };
     walk(p, i, this.voxels, DT, (m) => { this.say(m); if (m.t === 'burn') this.hurt(12, p.x, p.z); if (m.t === 'fell' && !this.mods.ticket) this.hurt(20, p.x, p.z); if (m.t === 'dash' && this.mods.stop) for (const f of this.foes) if (Math.hypot(f.x - p.x, f.z - p.z) < 10) f.slow = Math.max(f.slow, this.time + 1.7); if (m.t === 'slide' || m.t === 'dash') this.rammed.clear(); }, this.realm.pads, this.realm.low); this.ram();
     if (this.time - p.hurtAt > 4 && p.hp < p.max * (this.mods.regen ? 1 : 0.6)) p.hp = Math.min(p.max * (this.mods.regen ? 1 : 0.6), p.hp + 13 * DT); // a rest gives back a little more than half
     this.hold(i); this.powers(i); this.fly();
