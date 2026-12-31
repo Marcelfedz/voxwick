@@ -1,5 +1,6 @@
 /** The world is a box of blocks, one metre each. Bodies are upright boxes; rays walk from block to block. */
 import { AIR, KINDS } from './blocks.ts';
+import type { Small, Thing } from './furnish.ts';
 export const SX = 96, SY = 48, SZ = 192, CHUNK = 16;
 
 export interface Body { x: number; y: number; z: number; vx: number; vy: number; vz: number; r: number; h: number; ground: boolean }
@@ -12,7 +13,7 @@ export interface Plant { kind: 'bell' | 'clock' | 'lotus' | 'reed' | 'frost' | '
 export interface Trim { x: number; y: number; z: number; p: number[]; q: number[]; w: number; d: number; face: 'x' | 'z'; kind: number }
 export class Voxels {
   trims: Trim[] = [];
-  plants: Plant[] = [];
+  plants: Plant[] = []; /** Barrels, pots and the like, each on its block; and flowers and pebbles. */ things: Thing[] = []; bits: Small[] = [];
   data = new Uint8Array(SX * SY * SZ);
   /** Chunks whose picture is out of date. */
   dirty = new Set<number>();

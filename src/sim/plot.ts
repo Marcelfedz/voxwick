@@ -22,7 +22,7 @@ const far = (g: Game, q: Spot) => Math.hypot(g.player.x - q.x, (g.player.y - q.y
 export class Plot {
   n: number; steps: Step[]; got: boolean[] = []; until = 0; /** Where the thing to carry is, and whether Wick has it. */ load: Spot | null = null; held = false;
   /** The melody, how far the island or Wick has got in it, and which note sounds now. */ song: number[] = []; round = 0; at = 0; showing = false; private beat = 0; ring = -1; ringAt = -9;
-  private nav = new Nav(); private navAt = 0; private began = false; private shot = new Set<number>(); private called = 0;
+  private nav = new Nav(); private navAt = 0; private began = false; /** Those who come for what is carried have come. */ private met = false; private shot = new Set<number>(); private called = 0;
   constructor(steps: Step[], n = 0) { this.steps = steps; this.n = n; }
   get step(): Step | null { return this.steps[this.n] ?? null; }
   get done() { return this.n >= this.steps.length; }
@@ -30,7 +30,7 @@ export class Plot {
   /** Starts the step again from its beginning, after a fall. */
   again() { this.began = false; this.held = false; this.until = 0; }
   private begin(g: Game) {
-    const q = this.step!, s = g.story!; this.began = true; this.held = false; this.until = 0; this.load = null; this.got = 'spots' in q ? q.spots.map(() => false) : []; if (q.bit) s.speak('Bit', [q.bit]);
+    const q = this.step!, s = g.story!; this.began = true; this.met = false; this.held = false; this.until = 0; this.load = null; this.got = 'spots' in q ? q.spots.map(() => false) : []; if (q.bit) s.speak('Bit', [q.bit]);
     if (q.do === 'carry') this.load = { ...q.from }; if (q.do === 'lead' && q.foes) this.send(g, q.foes); if (q.do === 'tune') { this.song = Array.from({ length: q.long }, (_, i) => Math.floor(g.rand() * q.spots.length + i) % q.spots.length); for (let i = 1; i < this.song.length; i++) if (this.song[i] === this.song[i - 1]) this.song[i] = (this.song[i] + 1) % q.spots.length; this.round = 2; this.play(g); }
   }
   private send(g: Game, who: Band) { const p = g.player; g.story!.send(g, who, p.x, p.z, 8, 15); }
@@ -48,7 +48,7 @@ export class Plot {
   }
   act(g: Game, id: string) {
     const q = this.step; if (!q) return; if (q.do === 'work') { const i = +id.slice(1), o = q.spots[i]; this.got[i] = true; if (q.secs && !this.until) this.until = g.time + q.secs; g.say({ t: 'did', look: q.look, ...o }); if (q.foes && !this.got.every(Boolean)) this.send(g, q.foes); }
-    if (q.do === 'carry') { if (id === 'up') { this.held = true; g.say({ t: 'lift' }); if (q.foes && !g.foes.length) this.send(g, q.foes); } else this.drop(g); } if (q.do === 'tune') this.note(g, +id.slice(1));
+    if (q.do === 'carry') { if (id === 'up') { this.held = true; g.say({ t: 'lift' }); if (q.foes && !this.met) { this.met = true; this.send(g, q.foes); } } else this.drop(g); } if (q.do === 'tune') this.note(g, +id.slice(1));
   }
   /** Puts down what Wick carries, on firm ground. */
   drop(g: Game) { if (!this.held) return; const p = g.player, y = g.voxels.floor(p.x, p.y + 0.5, p.z); this.held = false; this.load = y > 0 ? { x: p.x, y, z: p.z } : { ...p.safe }; g.say({ t: 'land', power: 0.6 }); }

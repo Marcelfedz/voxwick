@@ -2,6 +2,12 @@
 
 Versions are X.Y.Z: X breaks saves or changes the game, Y adds a feature, Z fixes one.
 
+## 0.21.0
+
+- The islands are lived in: barrels, crates, flower pots, snowmen, vending machines and flowers, all breakable; bunting and lamps across the streets, water, lava and acid pouring over the edges, birds, chimney smoke, an airship, jellyfish, traffic over the city.
+- What you mend stays mended: the fountain runs, the engine's wheels turn, the lighthouse sweeps the sea, and something very large answers the whale's song.
+- Fixed: picking up and putting down what you carry no longer calls more enemies each time.
+
 ## 0.20.0
 
 - Eight sky routes, two in each world: stones in the air that break, blink, move or throw you up, with flags to come back to, a clock, a gold time and a treasure at the end. Falling costs nothing. Look for the gate at the rim of the islands.

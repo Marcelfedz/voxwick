@@ -3,10 +3,10 @@ import * as THREE from 'three';
 export interface Box { /** size */ s: [number, number, number]; /** centre */ p: [number, number, number]; c: number; g?: number; r?: [number, number, number] }
 export const box = (sx: number, sy: number, sz: number, x: number, y: number, z: number, c: number, g = 0, r?: [number, number, number]): Box => ({ s: [sx, sy, sz], p: [x, y, z], c, g, r });
 /** Rounded by `round`, a share of the thinnest side: 0.1 is a crisp edge and 0.5 a pebble. */
-export function sculpt(list: Box[], round = 0.3) {
+export function sculpt(list: Box[], round = 0.3, /** Cuts in each rounded edge: 1 for what is repeated a hundred times. */ cuts = 0) {
   const pos: number[] = [], nor: number[] = [], col: number[] = [], glow: number[] = [], idx: number[] = [], m = new THREE.Matrix4(), v = new THREE.Vector3(), n = new THREE.Vector3(), c = new THREE.Color(), one = new THREE.Vector3(1, 1, 1);
   for (const b of list) {
-    m.compose(new THREE.Vector3(...b.p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...(b.r ?? [0, 0, 0]))), one); c.set(b.c); const h = b.s.map((q) => q / 2), r = Math.min(...b.s) * round, fine = r > 0.06 ? 3 : 2;
+    m.compose(new THREE.Vector3(...b.p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...(b.r ?? [0, 0, 0]))), one); c.set(b.c); const h = b.s.map((q) => q / 2), r = Math.min(...b.s) * round, fine = cuts || (r > 0.06 ? 3 : 2);
     // each side is a grid whose lines bunch up at the rim; the rim is then pulled onto a ball
     const lines = h.map((q) => { const l: number[] = []; for (let i = 0; i < fine; i++) l.push(-q + r * (1 - Math.cos(i / fine * Math.PI / 2 + 0.35 * (1 - i / fine)))); l.push(-q + r, q - r); for (let i = fine - 1; i >= 0; i--) l.push(-l[i]); l[0] = -q; l[l.length - 1] = q; return l; });
     for (let axis = 0; axis < 3; axis++) for (const side of [-1, 1]) {
