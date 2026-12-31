@@ -6,7 +6,9 @@ A first-person shooter with magic. The Hush has taken the colour out of the worl
 
 - **Four worlds**, each with its own enemies, guardian, map and page of the diary.
 - **A wand that learns**: fire, lightning, frost, thorns and gravity, each with a quick cast and a big one. And four guns, if you prefer.
-- **People to wake and jobs to do**: races over the roofs, lanterns to light, things to find, one very proud nib.
+- **Every island needs something**: carry the oil, wake the town, light the lighthouse, answer a whale note by note. People talk, and you can ask them things.
+- **Sky routes**: eight runs over nothing, with breaking stones, blinking stones, a clock and a treasure at the end.
+- **Jobs, prisms and twenty-four achievements** for whoever looks further.
 - **Guardians** that make an entrance, and change when they are half beaten.
 - **Treasure** that changes a rule for good: glide, skate, get up once more.
 - **A skill map**: magic, guns or body, one point per level.
