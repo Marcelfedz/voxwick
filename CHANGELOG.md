@@ -2,6 +2,11 @@
 
 Versions are X.Y.Z: X breaks saves or changes the game, Y adds a feature, Z fixes one.
 
+## 0.18.0
+
+- Level, life and weapons are in the middle of the bottom of the screen. Every weapon has its own box with its picture, what is left in it and its forge level; boxes you have not found yet show a lock.
+- Life is a wide bar with the number written on it, and turns red when it is low.
+
 ## 0.17.0
 
 Five ways to light a beacon.
