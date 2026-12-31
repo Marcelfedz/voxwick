@@ -21,6 +21,7 @@
  *   --survival                   the bot in the endless mode, against the waves
  *   --sound                      loudness of the music, of shots and of a fight
  *   --cost                       milliseconds per frame, waiting for the graphics card
+ *   --lang=es                    everything in Spanish
  *   --size=1600x900 --nobuild --headed
  */
 import { mkdirSync } from 'node:fs';
@@ -33,7 +34,7 @@ const browser = await chromium.launch({ headless: !args.headed, channel: 'chrome
 const [w, h] = String(args.size ?? '1600x900').split('x').map(Number), page = await (await browser.newContext({ viewport: { width: w, height: h } })).newPage(); let bad = false; const said = new Set();
 setTimeout(() => { console.log('time limit'); browser.close().finally(() => process.exit(1)); }, 100000).unref();
 page.on('console', (m) => { if (m.type() !== 'error' && !(m.type() === 'warning' && /THREE|WebGL|shader/i.test(m.text()))) return; const k = m.text().slice(0, 60); bad ||= m.type() === 'error'; if (!said.has(k)) { said.add(k); console.log(m.type(), m.text().slice(0, 900)); } }); page.on('pageerror', (e) => { bad = true; console.log('pageerror', e.message, e.stack?.split('\n')[1]); });
-const t0 = Date.now(); await page.goto(url); await page.waitForFunction(() => window.__vox, null, { timeout: 40000 }); console.log('load ms', Date.now() - t0);
+const t0 = Date.now(); await page.goto(url); await page.waitForFunction(() => window.__vox, null, { timeout: 40000 }); console.log('load ms', Date.now() - t0); await page.evaluate((l) => { const v = window.__vox; v.speak(l); v.title(); }, args.lang === 'es' ? 'es' : 'en');
 if (args.realm) await page.evaluate((id) => { const v = window.__vox; v.manual(true); v.start('story', id); }, args.realm);
 if (args.at) { let n = 0; for (const p of String(args.at).split(',').map((q) => q.split(':').map(Number))) { await page.evaluate(([p, c]) => { window.__vox.place(...p); if (c) { window.__vox.colour(); window.__vox.place(...p); } }, [p, !!args.colour]); await page.waitForTimeout(80); await page.screenshot({ path: `shots/at_${n}.png` }); console.log(`shots/at_${n++}.png`, JSON.stringify(await page.evaluate(() => window.__vox.info()))); } }
 const shot = async (n) => { await page.waitForTimeout(50); await page.screenshot({ path: `shots/${n}.png` }); }, run = (n, i) => page.evaluate(([n, i]) => window.__vox.run(n, i), [n, i]);

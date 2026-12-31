@@ -105,7 +105,7 @@ export class Story {
     if (first) { this.woken.add(id); g.say({ t: 'wake', ...at, name: f.name }); g.gain(25); } this.lines = []; g.say({ t: 'hush' }); this.plot.drop(g); this.chat = { id, name: f.name, pages: talk.says, page: 0, picks: null, cur: 0, asked: new Set(), talk, key, told: first && !key, job: false, fresh: true, held: true, t: 0 }; Object.assign(g.player, { vx: 0, vz: 0 });
   }
   /** What can still be asked, then the job, then goodbye. */
-  private picks(c: Chat): { label: string; ask?: number; job?: boolean }[] { const f = this.folk(c.id), l: { label: string; ask?: number; job?: boolean }[] = (c.talk.asks ?? []).map(([label], ask) => ({ label, ask })).filter((q) => !c.asked.has(q.ask)); if (f.job && !this.jobs.has(f.job) && !this.tasks.some((t) => t.job.id === f.job)) { const j = this.realm.jobs.find((q) => q.id === f.job)!; l.unshift({ label: `What else can I do for you? (${j.name})`, job: true }); } l.push({ label: 'I have to go' }); return l; }
+  private picks(c: Chat): { label: string; ask?: number; job?: boolean }[] { const f = this.folk(c.id), l: { label: string; ask?: number; job?: boolean }[] = (c.talk.asks ?? []).map(([label], ask) => ({ label, ask })).filter((q) => !c.asked.has(q.ask)); if (f.job && !this.jobs.has(f.job) && !this.tasks.some((t) => t.job.id === f.job)) { const j = this.realm.jobs.find((q) => q.id === f.job)!; l.unshift({ label: c.told ? 'Yes, I will do it' : `Do you need anything else? (${j.name})`, job: true }); } l.push({ label: f.job && c.told && l.some((q) => q.job) ? 'Not now' : 'I have to go' }); return l; }
   /** One step of a conversation. G, a click or space goes on; numbers, or W and S, choose. */
   converse(g: Game, i: Input): Input {
     const c = this.chat!, f = this.where(c.id), p = g.player, press = i.use || i.fire || i.jump, go = press && !c.held, move = i.mz ? -Math.sign(i.mz) : 0; c.t += 1 / 60; let a = Math.atan2(-(f.x - p.x), -(f.z - p.z)) - p.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); p.yaw += a * 0.14; { const dx = p.x - f.x, dz = p.z - f.z, d = Math.hypot(dx, dz) || 0.01, x = p.x + dx / d * 0.05, z = p.z + dz / d * 0.05; if (d < 2.5 && g.voxels.free(x, p.y, z, p.r, p.h) && g.voxels.floor(x, p.y + 0.2, z) === Math.round(p.y)) { p.x = x; p.z = z; } } p.pitch += (Math.atan2(f.y + 0.78 - p.y - p.eye, Math.hypot(f.x - p.x, f.z - p.z)) - p.pitch) * 0.14;
@@ -115,6 +115,7 @@ export class Story {
   }
   private end(g: Game, c: Chat, job: boolean) { this.chat = null; this.stale = true; g.arms.held = true; g.say({ t: 'bye' }); if (job) this.accept(g, this.realm.jobs.find((j) => j.id === this.folk(c.id).job)!); if (c.key) this.plot.next(g); else g.say({ t: 'save' }); }
   private moving = false;
+  private told2 = 0;
   accept(g: Game, job: Job) {
     const spots = job.spots.map((q) => ({ x: q.x, y: q.y || g.voxels.floor(q.x, 47, q.z), z: q.z })), t: Task = { job, spots, got: spots.map(() => false), until: job.time ? g.time + job.time + 4 : 0, foe: 0 }; this.tasks.push(t); g.say({ t: 'job', job });
     if (job.foe) { const q = spots[0], f = g.spawn(job.foe.kind, q.x, q.y, q.z); g.giant(f, job.foe.name, job.foe.grow, job.foe.hp); t.foe = f.id; }
@@ -124,7 +125,7 @@ export class Story {
     if (t.until && g.time > t.until) { this.tasks = this.tasks.filter((q) => q !== t); g.say({ t: 'late', job: t.job }); return; }
     if (k === 'gather') t.spots.forEach((q, i) => { if (!t.got[i] && Math.hypot(p.x - q.x, p.y + 0.3 - q.y, p.z - q.z) < 1.7) this.tick(g, t, i); });
     if (k === 'race' && n < t.spots.length) { const q = t.spots[n]; if (Math.hypot(p.x - q.x, p.y + 0.9 - q.y, p.z - q.z) < 2.6) this.tick(g, t, n); }
-    if (k === 'light') for (const b of g.bolts) if (b.mine && b.spell) t.spots.forEach((q, i) => { if (!t.got[i] && Math.hypot(b.x - q.x, b.y - q.y - 0.8, b.z - q.z) < 1.25) { b.life = 0; this.tick(g, t, i); } });
+    if (k === 'light') for (const b of g.bolts) if (b.mine) t.spots.forEach((q, i) => { if (!t.got[i] && Math.hypot(b.x - q.x, b.y - q.y - 0.8, b.z - q.z) < 1.25) { if (!b.spell) { if (this.clock > this.told2) { this.told2 = this.clock + 8; g.say({ t: 'cold' }); } return; } b.life = 0; this.tick(g, t, i); } });
     if (k === 'hunt' && t.foe && !g.foes.some((f) => f.id === t.foe)) { t.foe = 0; this.tick(g, t, 0); }
     if (t.got.every(Boolean)) { this.tasks = this.tasks.filter((q) => q !== t); this.jobs.add(t.job.id); g.gain(80); g.spill(p.x, p.y + 1, p.z, 60); this.speak('Bit', [t.job.done]); g.say({ t: 'done', job: t.job }); this.pay(g, t.job.prize); }
   }
